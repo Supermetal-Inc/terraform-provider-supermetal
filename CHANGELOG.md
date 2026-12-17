@@ -1,3 +1,8 @@
+## v0.3.0
+
+- Add DynamoDB source and MySQL sink support.
+- Update connector configuration.
+
 ## v0.2.10
 
 - Add GCS Application Default Credentials support.
