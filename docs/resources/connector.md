@@ -744,6 +744,7 @@ Optional:
 - `iceberg` (Attributes) Iceberg destination (see [below for nested schema](#nestedatt--sink--iceberg))
 - `kafka` (Attributes) Kafka destination (see [below for nested schema](#nestedatt--sink--kafka))
 - `motherduck` (Attributes) DuckDB sink (see [below for nested schema](#nestedatt--sink--motherduck))
+- `mysql` (Attributes) MySQL replication target (see [below for nested schema](#nestedatt--sink--mysql))
 - `postgres` (Attributes) PostgreSQL destination (see [below for nested schema](#nestedatt--sink--postgres))
 - `redshift` (Attributes) Amazon Redshift destination (see [below for nested schema](#nestedatt--sink--redshift))
 - `snowflake` (Attributes) Snowflake destination (see [below for nested schema](#nestedatt--sink--snowflake))
@@ -764,7 +765,7 @@ Optional:
 - `disable_schema_prefix` (Boolean) Do not prefix target table names with the source schema. By default, a source table `public.users` lands as `public_users`; with this enabled it lands as `users`. Only safe when source table names are unique across schemas.
 - `execution_project_id` (String) Project that runs BigQuery jobs. Defaults to the target project
 - `history_mode` (Attributes) (see [below for nested schema](#nestedatt--sink--big_query--history_mode))
-- `max_snapshot_concurrency` (Number) Maximum concurrent snapshot writes to BigQuery (0 = no limit). Lower this if BigQuery reports rate limits during large snapshots.
+- `max_snapshot_concurrency` (Number) Maximum concurrent writes to BigQuery (0 = no limit). Lower this if BigQuery reports rate limits.
 - `merge_schedule` (Attributes) (see [below for nested schema](#nestedatt--sink--big_query--merge_schedule))
 - `migration_strategy` (Attributes) (see [below for nested schema](#nestedatt--sink--big_query--migration_strategy))
 - `query_priority` (String) Priority for BigQuery query jobs such as DDL, MERGE, and scripts. Load jobs are unaffected.
@@ -902,6 +903,7 @@ Default off, all non-PK columns are nullable to handle CDC edge cases with large
 - `ssl_root_cert` (String, Sensitive) SSL root certificate content to verify the server's certificate
 - `ssl_verify` (Boolean) Verify the server's SSL certificate when using an HTTPS connection
 - `table_name_modifier` (Attributes) (see [below for nested schema](#nestedatt--sink--clickhouse--table_name_modifier))
+- `timestamp_timezone` (Attributes) (see [below for nested schema](#nestedatt--sink--clickhouse--timestamp_timezone))
 - `ttl_days` (Number) Data retention in days based on sync time (0 = retain indefinitely)
 - `user` (String) Username for ClickHouse authentication
 
@@ -1037,6 +1039,27 @@ Required:
 Required:
 
 - `value` (String)
+
+
+
+<a id="nestedatt--sink--clickhouse--timestamp_timezone"></a>
+### Nested Schema for `sink.clickhouse.timestamp_timezone`
+
+Optional:
+
+- `named_timezone` (Attributes) (see [below for nested schema](#nestedatt--sink--clickhouse--timestamp_timezone--named_timezone))
+- `server_timezone` (Attributes) (see [below for nested schema](#nestedatt--sink--clickhouse--timestamp_timezone--server_timezone))
+
+<a id="nestedatt--sink--clickhouse--timestamp_timezone--named_timezone"></a>
+### Nested Schema for `sink.clickhouse.timestamp_timezone.named_timezone`
+
+Required:
+
+- `timezone` (String) IANA timezone name, for example America/Los_Angeles
+
+
+<a id="nestedatt--sink--clickhouse--timestamp_timezone--server_timezone"></a>
+### Nested Schema for `sink.clickhouse.timestamp_timezone.server_timezone`
 
 
 
@@ -1587,7 +1610,7 @@ Optional:
 Required:
 
 - `catalog` (Attributes) Iceberg catalog connection (see [below for nested schema](#nestedatt--sink--iceberg--catalog))
-- `target_namespace` (List of String) Target namespace (e.g., ["my_database", "my_schema"])
+- `target_namespace` (List of String) Namespace for replicated tables. By default, tables keep their source database and schema below it. Use {database}, {schema}, or {database_or_schema} to put tables directly in a namespace named after their source, such as analytics_{schema}.
 
 Optional:
 
@@ -1595,11 +1618,13 @@ Optional:
 - `metadata_compression` (String) Iceberg metadata file compression
 - `migration_strategy` (Attributes) (see [below for nested schema](#nestedatt--sink--iceberg--migration_strategy))
 - `parquet` (Attributes) (see [below for nested schema](#nestedatt--sink--iceberg--parquet))
+- `snapshot_distribution_mode` (String) How the initial snapshot groups rows into partition files
 - `spec_version` (String) Iceberg table format version
 - `storage_credentials` (Attributes) (see [below for nested schema](#nestedatt--sink--iceberg--storage_credentials))
 - `truncate_history_table_if_exists` (String) Whether to truncate a history table before a snapshot load
 - `truncate_table_if_exists` (Boolean) Truncate existing table data before snapshot load to prevent duplicates. Old data remains in previous Iceberg snapshots for time-travel recovery. The truncation snapshot stores `sm.truncated_from_snapshot` in its summary properties, queryable via `SELECT * FROM table$snapshots`.
 - `type_conversion` (Attributes) (see [below for nested schema](#nestedatt--sink--iceberg--type_conversion))
+- `use_nested_namespace` (Boolean) Keep each source database and schema below the target namespace. Turn this off to place tables directly in it, where source tables with the same name write to the same table.
 - `vended_credentials` (Boolean) Unused, reserved for future vended credentials support
 - `write_mode` (Attributes) (see [below for nested schema](#nestedatt--sink--iceberg--write_mode))
 
@@ -1730,7 +1755,7 @@ Required:
 
 Optional:
 
-- `access_key_id` (String) AWS access key ID
+- `access_key_id` (String, Sensitive) AWS access key ID
 - `profile_name` (String) AWS profile name (alternative to explicit credentials)
 - `secret_access_key` (String, Sensitive) AWS secret access key
 - `service` (String) Service name for signing (e.g., "s3tables")
@@ -1757,7 +1782,7 @@ Required:
 
 Optional:
 
-- `access_key_id` (String) AWS access key ID
+- `access_key_id` (String, Sensitive) AWS access key ID
 - `endpoint` (String) Custom endpoint
 - `profile_name` (String) AWS profile name
 - `properties` (Attributes List) Additional properties (see [below for nested schema](#nestedatt--sink--iceberg--catalog--s3tables--properties))
@@ -1865,7 +1890,7 @@ Optional:
 
 - `compression` (String)
 - `compression_level` (Number) Compression level (1-22 for Zstd, 0-9 for Gzip/Brotli)
-- `target_file_size_mb` (Number) Target file size in MB
+- `target_file_size_mb` (Number) Target file size in MB. Smaller files reduce snapshot memory use.
 - `version` (String)
 
 
@@ -1946,7 +1971,7 @@ Required:
 
 Optional:
 
-- `access_key_id` (String) AWS access key ID
+- `access_key_id` (String, Sensitive) AWS access key ID
 - `endpoint` (String) Custom S3 endpoint for S3-compatible storage (e.g., MinIO)
 - `iam_role_arn` (String) IAM role ARN to assume via STS
 - `path_style_access` (Boolean) Use path-style access (for MinIO, etc.)
@@ -1989,7 +2014,7 @@ Optional:
 Optional:
 
 - `mode` (String)
-- `precision` (Number) Target decimal precision, 1-38 (Decimal mode only)
+- `precision` (Number) Target decimal precision (Decimal mode only)
 - `scale` (Number) Target decimal scale, 0 through precision (Decimal mode only)
 
 
@@ -2050,6 +2075,7 @@ Optional:
 
 - `cache_size_mb` (Number) Local disk cache for index reads, in MB. Each connector uses up to this much disk. The whole index fits in about 20 MB per million target rows with integer keys and 40 MB with string or UUID keys. Half that usually covers the rows a workload updates.
 - `object_store` (Attributes) (see [below for nested schema](#nestedatt--sink--iceberg--write_mode--merge_on_read--index_backend--slatedb--object_store))
+- `profile` (String)
 
 <a id="nestedatt--sink--iceberg--write_mode--merge_on_read--index_backend--slatedb--object_store"></a>
 ### Nested Schema for `sink.iceberg.write_mode.merge_on_read.index_backend.slatedb.object_store`
@@ -2139,10 +2165,13 @@ Optional:
 - `mechanism` (String)
 - `password` (String, Sensitive) Password for SASL authentication
 - `protocol` (String)
-- `ssl_ca_location` (String) Server-side filesystem path to the CA certificate file (must be readable by the Supermetal process)
-- `ssl_certificate_location` (String) Server-side filesystem path to the client certificate file (must be readable by the Supermetal process)
-- `ssl_key_location` (String) Server-side filesystem path to the client private key file (must be readable by the Supermetal process)
+- `ssl_ca_location` (String) Path to the CA certificate file on the Supermetal agent
+- `ssl_ca_pem` (String, Sensitive) CA certificate in PEM format, used to verify the broker certificates
+- `ssl_certificate_location` (String) Path to the client certificate file on the Supermetal agent
+- `ssl_certificate_pem` (String, Sensitive) Client certificate in PEM format, for mutual TLS
+- `ssl_key_location` (String) Path to the client private key file on the Supermetal agent
 - `ssl_key_password` (String, Sensitive) Password for the client private key
+- `ssl_key_pem` (String, Sensitive) Client private key in PEM format, for mutual TLS
 - `username` (String) Username for SASL authentication
 
 
@@ -3099,6 +3128,147 @@ Optional:
 
 
 
+<a id="nestedatt--sink--mysql"></a>
+### Nested Schema for `sink.mysql`
+
+Required:
+
+- `host` (String) MySQL or MariaDB server hostname or IP address ("database.example.com" or "192.168.0.10")
+
+Optional:
+
+- `database` (String) Name of the database to connect to (if not specified, will discover all accessible databases)
+- `max_pool_size` (Number) Maximum number of connections in the connection pool (0 for default)
+- `migration_strategy` (Attributes) (see [below for nested schema](#nestedatt--sink--mysql--migration_strategy))
+- `password` (String, Sensitive) MySQL or MariaDB password for authentication
+- `port` (Number) Port number for the MySQL or MariaDB server
+- `ssl_mode` (Attributes) (see [below for nested schema](#nestedatt--sink--mysql--ssl_mode))
+- `target_database` (String) Destination database. When omitted, use the source schema or source database after naming transforms.
+- `tunnel` (Attributes) (see [below for nested schema](#nestedatt--sink--mysql--tunnel))
+- `type_conversion` (Attributes) (see [below for nested schema](#nestedatt--sink--mysql--type_conversion))
+- `user` (String) MySQL or MariaDB username for authentication
+
+<a id="nestedatt--sink--mysql--migration_strategy"></a>
+### Nested Schema for `sink.mysql.migration_strategy`
+
+Optional:
+
+- `allowed` (List of String)
+- `disable_all` (Boolean)
+
+
+<a id="nestedatt--sink--mysql--ssl_mode"></a>
+### Nested Schema for `sink.mysql.ssl_mode`
+
+Optional:
+
+- `disable` (Attributes) Disable SSL encryption for the connection (see [below for nested schema](#nestedatt--sink--mysql--ssl_mode--disable))
+- `require` (Attributes) Require SSL encryption but do not verify the server certificate (see [below for nested schema](#nestedatt--sink--mysql--ssl_mode--require))
+- `verify_ca` (Attributes) Require SSL encryption and verify the server certificate against the CA (see [below for nested schema](#nestedatt--sink--mysql--ssl_mode--verify_ca))
+- `verify_identity` (Attributes) Require SSL encryption, verify the server certificate, and verify the server hostname (see [below for nested schema](#nestedatt--sink--mysql--ssl_mode--verify_identity))
+
+<a id="nestedatt--sink--mysql--ssl_mode--disable"></a>
+### Nested Schema for `sink.mysql.ssl_mode.disable`
+
+
+<a id="nestedatt--sink--mysql--ssl_mode--require"></a>
+### Nested Schema for `sink.mysql.ssl_mode.require`
+
+
+<a id="nestedatt--sink--mysql--ssl_mode--verify_ca"></a>
+### Nested Schema for `sink.mysql.ssl_mode.verify_ca`
+
+Optional:
+
+- `ca_file` (String, Sensitive) CA certificate content for verifying the server's SSL certificate
+
+
+<a id="nestedatt--sink--mysql--ssl_mode--verify_identity"></a>
+### Nested Schema for `sink.mysql.ssl_mode.verify_identity`
+
+Optional:
+
+- `ca_file` (String, Sensitive) CA certificate content for verifying the server's SSL certificate and hostname
+
+
+
+<a id="nestedatt--sink--mysql--tunnel"></a>
+### Nested Schema for `sink.mysql.tunnel`
+
+Optional:
+
+- `ssh` (Attributes) Tunnel through an SSH bastion host (see [below for nested schema](#nestedatt--sink--mysql--tunnel--ssh))
+
+<a id="nestedatt--sink--mysql--tunnel--ssh"></a>
+### Nested Schema for `sink.mysql.tunnel.ssh`
+
+Required:
+
+- `auth` (Attributes) How to authenticate against the bastion (see [below for nested schema](#nestedatt--sink--mysql--tunnel--ssh--auth))
+- `bastion_host` (String) Hostname or IP of the SSH bastion server
+- `user` (String) SSH username on the bastion server
+
+Optional:
+
+- `bastion_alternates` (List of String) Fallback bastion hostnames, tried in order if the primary is unreachable
+- `bastion_port` (Number) SSH port on the bastion server
+
+<a id="nestedatt--sink--mysql--tunnel--ssh--auth"></a>
+### Nested Schema for `sink.mysql.tunnel.ssh.auth`
+
+Optional:
+
+- `bring_your_own_key` (Attributes) Paste your own private key (see [below for nested schema](#nestedatt--sink--mysql--tunnel--ssh--auth--bring_your_own_key))
+- `generated_key` (Attributes) Supermetal generates the keypair; you install the public key on the bastion (see [below for nested schema](#nestedatt--sink--mysql--tunnel--ssh--auth--generated_key))
+
+<a id="nestedatt--sink--mysql--tunnel--ssh--auth--bring_your_own_key"></a>
+### Nested Schema for `sink.mysql.tunnel.ssh.auth.bring_your_own_key`
+
+Required:
+
+- `private_key` (String, Sensitive) OpenSSH-encoded private key
+
+
+<a id="nestedatt--sink--mysql--tunnel--ssh--auth--generated_key"></a>
+### Nested Schema for `sink.mysql.tunnel.ssh.auth.generated_key`
+
+Required:
+
+- `private_key` (String, Sensitive) Private key (managed by Supermetal)
+- `public_key` (String) Public key — add this line to ~/.ssh/authorized_keys on your bastion
+
+
+
+
+
+<a id="nestedatt--sink--mysql--type_conversion"></a>
+### Nested Schema for `sink.mysql.type_conversion`
+
+Optional:
+
+- `nanosecond` (Attributes) (see [below for nested schema](#nestedatt--sink--mysql--type_conversion--nanosecond))
+- `numeric` (Attributes) (see [below for nested schema](#nestedatt--sink--mysql--type_conversion--numeric))
+
+<a id="nestedatt--sink--mysql--type_conversion--nanosecond"></a>
+### Nested Schema for `sink.mysql.type_conversion.nanosecond`
+
+Optional:
+
+- `mode` (String)
+
+
+<a id="nestedatt--sink--mysql--type_conversion--numeric"></a>
+### Nested Schema for `sink.mysql.type_conversion.numeric`
+
+Optional:
+
+- `mode` (String)
+- `precision` (Number) Target decimal precision (Decimal mode only)
+- `scale` (Number) Target decimal scale, 0 through precision (Decimal mode only)
+
+
+
+
 <a id="nestedatt--sink--postgres"></a>
 ### Nested Schema for `sink.postgres`
 
@@ -3256,7 +3426,7 @@ Optional:
 
 Optional:
 
-- `access_key_id` (String) AWS access key ID. Leave unset to use the instance role or environment credentials.
+- `access_key_id` (String, Sensitive) AWS access key ID. Leave unset to use the instance role or environment credentials.
 - `auto_create` (Boolean) Create the database user if it does not exist. Requires the redshift:CreateClusterUser permission.
 - `cluster_identifier` (String) Cluster identifier. Leave unset to derive it from the endpoint hostname.
 - `region` (String) AWS region of the cluster. Leave unset to derive it from the endpoint hostname.
@@ -3400,6 +3570,7 @@ Required:
 Optional:
 
 - `history_mode` (Attributes) (see [below for nested schema](#nestedatt--sink--snowflake--history_mode))
+- `max_snapshot_concurrency` (Number) Maximum concurrent snapshot loads per connector. Zero allows unlimited loads. Set a positive limit if Snowflake returns 503 errors.
 - `merge_schedule` (Attributes) (see [below for nested schema](#nestedatt--sink--snowflake--merge_schedule))
 - `migration_strategy` (Attributes) (see [below for nested schema](#nestedatt--sink--snowflake--migration_strategy))
 - `role` (String) Snowflake role to use after establishing the connection
@@ -4311,9 +4482,10 @@ Optional:
 
 - `clickhouse` (Attributes) ClickHouse replication source (see [below for nested schema](#nestedatt--source--clickhouse))
 - `db2` (Attributes) IBM Db2 for Linux, UNIX, and Windows with snapshot replication (see [below for nested schema](#nestedatt--source--db2))
+- `dynamodb` (Attributes) DynamoDB replication source (see [below for nested schema](#nestedatt--source--dynamodb))
 - `file_source` (Attributes) Ingest files from object stores (S3, GCS, Azure Blob) or filesystems (local, SFTP) (see [below for nested schema](#nestedatt--source--file_source))
 - `mongo` (Attributes) MongoDB replication source (see [below for nested schema](#nestedatt--source--mongo))
-- `mysql` (Attributes) MySQL replication source (see [below for nested schema](#nestedatt--source--mysql))
+- `mysql` (Attributes) MySQL or MariaDB replication source (see [below for nested schema](#nestedatt--source--mysql))
 - `oracle` (Attributes) Oracle replication source (see [below for nested schema](#nestedatt--source--oracle))
 - `postgres` (Attributes) PostgreSQL replication source (see [below for nested schema](#nestedatt--source--postgres))
 - `sqlserver` (Attributes) SQL Server replication source (see [below for nested schema](#nestedatt--source--sqlserver))
@@ -4966,6 +5138,7 @@ Optional:
 
 - `lsn` (Attributes) (see [below for nested schema](#nestedatt--source--db2--system_columns--lsn))
 - `op` (Attributes) (see [below for nested schema](#nestedatt--source--db2--system_columns--op))
+- `source` (Attributes) (see [below for nested schema](#nestedatt--source--db2--system_columns--source))
 - `synced_at` (Attributes) (see [below for nested schema](#nestedatt--source--db2--system_columns--synced_at))
 
 <a id="nestedatt--source--db2--system_columns--lsn"></a>
@@ -4981,8 +5154,461 @@ Optional:
 - `snapshot_as_read` (Boolean) Show snapshot rows as read (r/4/read) instead of insert
 
 
+<a id="nestedatt--source--db2--system_columns--source"></a>
+### Nested Schema for `source.db2.system_columns.source`
+
+
 <a id="nestedatt--source--db2--system_columns--synced_at"></a>
 ### Nested Schema for `source.db2.system_columns.synced_at`
+
+
+
+
+<a id="nestedatt--source--dynamodb"></a>
+### Nested Schema for `source.dynamodb`
+
+Required:
+
+- `replication_type` (Attributes) Replication method (see [below for nested schema](#nestedatt--source--dynamodb--replication_type))
+
+Optional:
+
+- `access_key_id` (String, Sensitive) AWS access key ID (leave blank to use the default credential chain)
+- `catalog` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog))
+- `endpoint_url` (String) Custom endpoint URL
+- `external_id` (String) External ID for the role, if required.
+- `flatten_maps` (Boolean) Flatten nested maps into top level columns in schema mode or flattened JSON document keys in schemaless mode (address.city becomes address__city).
+- `flatten_max_depth` (Number) Applies when Flatten Maps is on. Caps flattening at N nested map layers, and deeper maps stay as JSON. 0 means unlimited (default). Lists don't count toward depth.
+- `iam_role_arn` (String) IAM role ARN to assume.
+- `max_concurrent_exports` (Number) Maximum concurrent point in time export jobs. Set to 0 to use the default of 32. This limits export jobs, not snapshot ingestion tasks.
+- `region` (String) AWS region. Leave blank to use the default AWS region chain.
+- `s3_export` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--s3_export))
+- `secret_access_key` (String, Sensitive) AWS secret access key
+- `system_columns` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--system_columns))
+
+<a id="nestedatt--source--dynamodb--replication_type"></a>
+### Nested Schema for `source.dynamodb.replication_type`
+
+Optional:
+
+- `snapshot` (Attributes) Snapshot only (see [below for nested schema](#nestedatt--source--dynamodb--replication_type--snapshot))
+- `streams` (Attributes) DynamoDB Streams (see [below for nested schema](#nestedatt--source--dynamodb--replication_type--streams))
+
+<a id="nestedatt--source--dynamodb--replication_type--snapshot"></a>
+### Nested Schema for `source.dynamodb.replication_type.snapshot`
+
+Required:
+
+- `schema_mode` (Attributes) How items are mapped to the target schema (see [below for nested schema](#nestedatt--source--dynamodb--replication_type--snapshot--schema_mode))
+
+<a id="nestedatt--source--dynamodb--replication_type--snapshot--schema_mode"></a>
+### Nested Schema for `source.dynamodb.replication_type.snapshot.schema_mode`
+
+Optional:
+
+- `schema_mode` (Attributes) Infer schema from items, creating typed columns per attribute (see [below for nested schema](#nestedatt--source--dynamodb--replication_type--snapshot--schema_mode--schema_mode))
+- `schemaless_mode` (Attributes) Store entire items as JSON in a fixed schema (see [below for nested schema](#nestedatt--source--dynamodb--replication_type--snapshot--schema_mode--schemaless_mode))
+
+<a id="nestedatt--source--dynamodb--replication_type--snapshot--schema_mode--schema_mode"></a>
+### Nested Schema for `source.dynamodb.replication_type.snapshot.schema_mode.schema_mode`
+
+Optional:
+
+- `infer_typed_strings` (Boolean) Infer numeric and temporal types from string values
+
+
+<a id="nestedatt--source--dynamodb--replication_type--snapshot--schema_mode--schemaless_mode"></a>
+### Nested Schema for `source.dynamodb.replication_type.snapshot.schema_mode.schemaless_mode`
+
+
+
+
+<a id="nestedatt--source--dynamodb--replication_type--streams"></a>
+### Nested Schema for `source.dynamodb.replication_type.streams`
+
+Required:
+
+- `schema_mode` (Attributes) How items are mapped to the target schema (see [below for nested schema](#nestedatt--source--dynamodb--replication_type--streams--schema_mode))
+
+Optional:
+
+- `max_concurrent_get_records` (Number) Maximum concurrent DynamoDB Streams reads, including responses awaiting downstream durability. Set to 0 to use the default of 512. Higher values can reduce polling delay for tables with many shards but use more memory and network connections.
+- `max_idle_poll_interval_seconds` (Number) Maximum polling interval in seconds after a shard has remained quiet for five minutes. Set to 0 to use the default of 10. Lower values reduce wake latency but increase billed GetRecords calls.
+
+<a id="nestedatt--source--dynamodb--replication_type--streams--schema_mode"></a>
+### Nested Schema for `source.dynamodb.replication_type.streams.schema_mode`
+
+Optional:
+
+- `schema_mode` (Attributes) Infer schema from items, creating typed columns per attribute (see [below for nested schema](#nestedatt--source--dynamodb--replication_type--streams--schema_mode--schema_mode))
+- `schemaless_mode` (Attributes) Store entire items as JSON in a fixed schema (see [below for nested schema](#nestedatt--source--dynamodb--replication_type--streams--schema_mode--schemaless_mode))
+
+<a id="nestedatt--source--dynamodb--replication_type--streams--schema_mode--schema_mode"></a>
+### Nested Schema for `source.dynamodb.replication_type.streams.schema_mode.schema_mode`
+
+Optional:
+
+- `infer_typed_strings` (Boolean) Infer numeric and temporal types from string values
+
+
+<a id="nestedatt--source--dynamodb--replication_type--streams--schema_mode--schemaless_mode"></a>
+### Nested Schema for `source.dynamodb.replication_type.streams.schema_mode.schemaless_mode`
+
+
+
+
+
+<a id="nestedatt--source--dynamodb--catalog"></a>
+### Nested Schema for `source.dynamodb.catalog`
+
+Required:
+
+- `name` (String)
+- `schemas` (Attributes Map) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas))
+
+Optional:
+
+- `column_hashing` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--column_hashing))
+- `default_action` (String)
+- `unlisted_action` (String)
+
+<a id="nestedatt--source--dynamodb--catalog--schemas"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas`
+
+Required:
+
+- `tables` (Attributes Map) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables))
+
+Optional:
+
+- `action` (String)
+- `unlisted_action` (String)
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables`
+
+Optional:
+
+- `action` (String)
+- `columns` (Attributes Map) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--columns))
+- `history_enabled` (Boolean) Include or exclude this table when history Table Selection is Catalog Opt In or Catalog Opt Out. Unset inherits the sink setting.
+- `iceberg_partition_spec` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec))
+- `migration_strategy` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--migration_strategy))
+- `on_mongo_type_conflict` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--on_mongo_type_conflict))
+- `snapshot_filter` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--snapshot_filter))
+- `source_option` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--source_option))
+- `target_option` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--target_option))
+- `unlisted_action` (String)
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--columns"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.columns`
+
+Optional:
+
+- `action` (String)
+- `hash` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--columns--hash))
+- `source_option` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--columns--source_option))
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--columns--hash"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.columns.hash`
+
+Optional:
+
+- `hmac_sha256` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--columns--hash--hmac_sha256))
+- `xxh3_128` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--columns--hash--xxh3_128))
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--columns--hash--hmac_sha256"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.columns.hash.hmac_sha256`
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--columns--hash--xxh3_128"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.columns.hash.xxh3_128`
+
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--columns--source_option"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.columns.source_option`
+
+Optional:
+
+- `mysql` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--columns--source_option--mysql))
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--columns--source_option--mysql"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.columns.source_option.mysql`
+
+Optional:
+
+- `tinyint1_mode` (String)
+
+
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.iceberg_partition_spec`
+
+Required:
+
+- `fields` (Attributes List) Partition fields, applied in order (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields))
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.iceberg_partition_spec.fields`
+
+Required:
+
+- `source_column` (String) Source column name
+- `transform` (Attributes) Transform applied to the source column (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform))
+
+Optional:
+
+- `name` (String) Partition column name in Iceberg. Defaults to {source_column}_{transform} (e.g. created_at_day)
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.iceberg_partition_spec.fields.transform`
+
+Optional:
+
+- `bucket` (Attributes) Hash into a fixed number of buckets (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--bucket))
+- `day` (Attributes) Day of a date or timestamp (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--day))
+- `hour` (Attributes) Hour of a timestamp (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--hour))
+- `identity` (Attributes) Source value, unchanged (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--identity))
+- `month` (Attributes) Month of a date or timestamp (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--month))
+- `truncate` (Attributes) Truncate to a fixed width (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--truncate))
+- `year` (Attributes) Year of a date or timestamp (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--year))
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--bucket"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.iceberg_partition_spec.fields.transform.bucket`
+
+Optional:
+
+- `num_buckets` (Number) Number of hash buckets
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--day"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.iceberg_partition_spec.fields.transform.day`
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--hour"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.iceberg_partition_spec.fields.transform.hour`
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--identity"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.iceberg_partition_spec.fields.transform.identity`
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--month"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.iceberg_partition_spec.fields.transform.month`
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--truncate"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.iceberg_partition_spec.fields.transform.truncate`
+
+Optional:
+
+- `width` (Number) Truncation width: characters for strings, bytes for binary, modulus for integers and decimals
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--iceberg_partition_spec--fields--transform--year"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.iceberg_partition_spec.fields.transform.year`
+
+
+
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--migration_strategy"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.migration_strategy`
+
+Optional:
+
+- `allowed` (List of String)
+- `disable_all` (Boolean)
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--on_mongo_type_conflict"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.on_mongo_type_conflict`
+
+Optional:
+
+- `coerce` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--on_mongo_type_conflict--coerce))
+- `widentostring` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--on_mongo_type_conflict--widentostring))
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--on_mongo_type_conflict--coerce"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.on_mongo_type_conflict.coerce`
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--on_mongo_type_conflict--widentostring"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.on_mongo_type_conflict.widentostring`
+
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--snapshot_filter"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.snapshot_filter`
+
+Optional:
+
+- `string_filter` (Attributes) Raw predicate (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--snapshot_filter--string_filter))
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--snapshot_filter--string_filter"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.snapshot_filter.string_filter`
+
+Required:
+
+- `predicate` (String) A SQL Server condition without the WHERE keyword
+
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--source_option"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.source_option`
+
+Optional:
+
+- `file` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--source_option--file))
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--source_option--file"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.source_option.file`
+
+Optional:
+
+- `primary_keys` (List of String) Primary key columns for this table. Rows are deduplicated by these keys, keeping the latest file. Leave empty to append.
+
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--target_option"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.target_option`
+
+Optional:
+
+- `clickhouse` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--target_option--clickhouse))
+- `file_sink` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--target_option--file_sink))
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--target_option--clickhouse"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.target_option.clickhouse`
+
+Optional:
+
+- `order_by` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--target_option--clickhouse--order_by))
+- `partitioning` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--target_option--clickhouse--partitioning))
+- `sharding_key` (String) Sharding expression for this table. Defaults to a hash of its primary key, or rand() for a keyless table. Under Fivetran naming, use target column names
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--target_option--clickhouse--order_by"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.target_option.clickhouse.order_by`
+
+Optional:
+
+- `entries` (List of String) ORDER BY entries such as ["country", "created_at", "id"]. Replaces the default primary key ordering. Values must be immutable per row. Under Fivetran naming, use target column names.
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--target_option--clickhouse--partitioning"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.target_option.clickhouse.partitioning`
+
+Optional:
+
+- `expression` (String) PARTITION BY expression such as toYYYYMM(created_at). Values must be immutable per row, or updates and deletes leave stale rows in old partitions. Under Fivetran naming, use target column names.
+
+
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--target_option--file_sink"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.target_option.file_sink`
+
+Required:
+
+- `fields` (Attributes List) (see [below for nested schema](#nestedatt--source--dynamodb--catalog--schemas--tables--target_option--file_sink--fields))
+
+<a id="nestedatt--source--dynamodb--catalog--schemas--tables--target_option--file_sink--fields"></a>
+### Nested Schema for `source.dynamodb.catalog.schemas.tables.target_option.file_sink.fields`
+
+Required:
+
+- `source_column` (String) Source column used to create this partition.
+
+Optional:
+
+- `name` (String) Optional folder key. Defaults to the final column name plus the transform suffix.
+- `transform` (String)
+
+
+
+
+
+
+<a id="nestedatt--source--dynamodb--catalog--column_hashing"></a>
+### Nested Schema for `source.dynamodb.catalog.column_hashing`
+
+Optional:
+
+- `shared_secret` (String, Sensitive) Shared secret for keyed hashes. Created automatically when left blank. Reuse the same secret to produce matching hashes across connectors.
+
+
+
+<a id="nestedatt--source--dynamodb--s3_export"></a>
+### Nested Schema for `source.dynamodb.s3_export`
+
+Required:
+
+- `url` (String) URL: "s3://mybucket", "azure://mycontainer", "gs://mybucket", "file:///absolute/path", "gdrive:///optional/root", "dropbox:///optional/root", "sftp://host:22/optional/root"
+
+Optional:
+
+- `allow_http` (Boolean) Allow HTTP connections (default: false, HTTPS only)
+- `allow_invalid_certificates` (Boolean) Allow invalid/self-signed certificates (default: false)
+- `max_concurrent_parts` (Number) Max concurrent part uploads per file. Set to 1 for cross-region or to prevent part upload failures and timeouts due to limited bandwidth.
+- `max_concurrent_requests` (Number) Max concurrent requests to the object store. 0 means no limit.
+- `options` (Attributes Map) Configuration options (key-value pairs)
+
+S3: [{"name": "region", "value": "us-east-1"}, {"name": "access_key_id", "value": "AKIA..."}, {"name": "secret_access_key", "value": "..."}]
+
+Azure: [{"name": "account_name", "value": "myaccount"}, {"name": "access_key", "value": "..."} or {"name": "sas_token", "value": "sp=..."}]
+
+GCS (service account): [{"name": "service_account_key", "value": "{...JSON...}"}]
+
+GCS (Application Default Credentials): []
+
+GCS (S3-compatible HMAC): [{"name": "access_key_id", "value": "GOOG1E..."}, {"name": "secret_access_key", "value": "..."}]
+
+Google Drive and Dropbox access token: [{"name": "auth_type", "value": "access_token"}, {"name": "access_token", "value": "..."}]
+
+Google Drive and Dropbox refresh token: [{"name": "auth_type", "value": "refresh_token"}, {"name": "refresh_token", "value": "..."}, {"name": "client_id", "value": "..."}, {"name": "client_secret", "value": "..."}]
+
+SFTP key authentication: [{"name": "user", "value": "alice"}, {"name": "private_key", "value": "-----BEGIN OPENSSH PRIVATE KEY-----..."}, {"name": "server_public_key", "value": "ssh-ed25519 AAAA..."}] (see [below for nested schema](#nestedatt--source--dynamodb--s3_export--options))
+- `root_certificate_pem` (String, Sensitive) PEM-encoded root certificate(s) for TLS verification
+
+<a id="nestedatt--source--dynamodb--s3_export--options"></a>
+### Nested Schema for `source.dynamodb.s3_export.options`
+
+Required:
+
+- `value` (String, Sensitive) Option value
+
+
+
+<a id="nestedatt--source--dynamodb--system_columns"></a>
+### Nested Schema for `source.dynamodb.system_columns`
+
+Optional:
+
+- `lsn` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--system_columns--lsn))
+- `op` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--system_columns--op))
+- `source` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--system_columns--source))
+- `synced_at` (Attributes) (see [below for nested schema](#nestedatt--source--dynamodb--system_columns--synced_at))
+
+<a id="nestedatt--source--dynamodb--system_columns--lsn"></a>
+### Nested Schema for `source.dynamodb.system_columns.lsn`
+
+
+<a id="nestedatt--source--dynamodb--system_columns--op"></a>
+### Nested Schema for `source.dynamodb.system_columns.op`
+
+Optional:
+
+- `encoding` (String)
+- `snapshot_as_read` (Boolean) Show snapshot rows as read (r/4/read) instead of insert
+
+
+<a id="nestedatt--source--dynamodb--system_columns--source"></a>
+### Nested Schema for `source.dynamodb.system_columns.source`
+
+
+<a id="nestedatt--source--dynamodb--system_columns--synced_at"></a>
+### Nested Schema for `source.dynamodb.system_columns.synced_at`
 
 
 
@@ -5427,6 +6053,7 @@ Optional:
 
 - `lsn` (Attributes) (see [below for nested schema](#nestedatt--source--file_source--system_columns--lsn))
 - `op` (Attributes) (see [below for nested schema](#nestedatt--source--file_source--system_columns--op))
+- `source` (Attributes) (see [below for nested schema](#nestedatt--source--file_source--system_columns--source))
 - `synced_at` (Attributes) (see [below for nested schema](#nestedatt--source--file_source--system_columns--synced_at))
 
 <a id="nestedatt--source--file_source--system_columns--lsn"></a>
@@ -5440,6 +6067,10 @@ Optional:
 
 - `encoding` (String)
 - `snapshot_as_read` (Boolean) Show snapshot rows as read (r/4/read) instead of insert
+
+
+<a id="nestedatt--source--file_source--system_columns--source"></a>
+### Nested Schema for `source.file_source.system_columns.source`
 
 
 <a id="nestedatt--source--file_source--system_columns--synced_at"></a>
@@ -6008,6 +6639,7 @@ Optional:
 
 - `lsn` (Attributes) (see [below for nested schema](#nestedatt--source--mongo--system_columns--lsn))
 - `op` (Attributes) (see [below for nested schema](#nestedatt--source--mongo--system_columns--op))
+- `source` (Attributes) (see [below for nested schema](#nestedatt--source--mongo--system_columns--source))
 - `synced_at` (Attributes) (see [below for nested schema](#nestedatt--source--mongo--system_columns--synced_at))
 
 <a id="nestedatt--source--mongo--system_columns--lsn"></a>
@@ -6023,6 +6655,10 @@ Optional:
 - `snapshot_as_read` (Boolean) Show snapshot rows as read (r/4/read) instead of insert
 
 
+<a id="nestedatt--source--mongo--system_columns--source"></a>
+### Nested Schema for `source.mongo.system_columns.source`
+
+
 <a id="nestedatt--source--mongo--system_columns--synced_at"></a>
 ### Nested Schema for `source.mongo.system_columns.synced_at`
 
@@ -6034,24 +6670,29 @@ Optional:
 
 Required:
 
-- `host` (String) MySQL server hostname or IP address ("mysql.example.com" or "192.168.0.10")
+- `host` (String) MySQL or MariaDB server hostname or IP address ("database.example.com" or "192.168.0.10")
 
 Optional:
 
 - `catalog` (Attributes) (see [below for nested schema](#nestedatt--source--mysql--catalog))
 - `database` (String) Name of the database to connect to (if not specified, will discover all accessible databases)
-- `infer_tinyint1_as_boolean` (Boolean) Map signed MySQL `TINYINT(1)` columns to boolean on the target. Zero becomes false and every nonzero value becomes true. Disable to preserve the values as integers. `BIT(1)` is always mapped to boolean because MySQL constrains it to one bit.
+- `infer_tinyint1_as_boolean` (Boolean) Map signed MySQL or MariaDB `TINYINT(1)` columns to boolean on the target. Zero becomes false and every nonzero value becomes true. Disable to preserve the values as integers. `BIT(1)` is always mapped to boolean because both databases constrain it to one bit.
 - `keyless_table_strategy` (Attributes) (see [below for nested schema](#nestedatt--source--mysql--keyless_table_strategy))
 - `max_pool_size` (Number) Maximum number of connections in the connection pool (0 for default)
-- `parallel_snapshots_enabled` (Boolean) Use parallel snapshots for initial data synchronization
-- `password` (String, Sensitive) MySQL password for authentication
-- `port` (Number) Port number for the MySQL server
-- `skip_gtid_set` (String) CDC skips transactions in this set. Their changes may be absent from the target.
+- `parallel_snapshots_enabled` (Boolean) Read several ranges of each table or partition at once during a snapshot
+- `password` (String, Sensitive) MySQL or MariaDB password for authentication
+- `port` (Number) Port number for the MySQL or MariaDB server
+- `skip_gtid_set` (String) CDC skips transactions in this set at every start. Their changes may be absent from the target. To skip GTIDs once, edit the checkpoint instead.
 - `skip_snapshot` (Boolean) Skip the initial snapshot and start CDC from the current binlog position
+- `snapshot_page_size_mb` (Number) Approximate megabytes read in one snapshot transaction (0 for the default of 512)
+- `snapshot_parallel_ranges` (Number) Snapshot reads of one table or partition to run at once (0 for the connection pool size minus the planning connections). With parallel snapshots off, each partition reads on one connection
+- `snapshot_planning_concurrency` (Number) Snapshot planning queries to run at once, at most a quarter of the connection pool and at least one (0 for the default of 2)
+- `snapshot_planning_query_timeout_seconds` (Number) Seconds one snapshot planning query may run or wait for a lock (0 for the default of 60)
+- `snapshot_planning_timeout_seconds` (Number) Seconds a partition may spend in split attempts before it reads as one range (0 for the default of 1800)
 - `ssl_mode` (Attributes) (see [below for nested schema](#nestedatt--source--mysql--ssl_mode))
 - `system_columns` (Attributes) (see [below for nested schema](#nestedatt--source--mysql--system_columns))
 - `tunnel` (Attributes) (see [below for nested schema](#nestedatt--source--mysql--tunnel))
-- `user` (String) MySQL username for authentication
+- `user` (String) MySQL or MariaDB username for authentication
 
 <a id="nestedatt--source--mysql--catalog"></a>
 ### Nested Schema for `source.mysql.catalog`
@@ -6393,6 +7034,7 @@ Optional:
 
 - `lsn` (Attributes) (see [below for nested schema](#nestedatt--source--mysql--system_columns--lsn))
 - `op` (Attributes) (see [below for nested schema](#nestedatt--source--mysql--system_columns--op))
+- `source` (Attributes) (see [below for nested schema](#nestedatt--source--mysql--system_columns--source))
 - `synced_at` (Attributes) (see [below for nested schema](#nestedatt--source--mysql--system_columns--synced_at))
 
 <a id="nestedatt--source--mysql--system_columns--lsn"></a>
@@ -6406,6 +7048,10 @@ Optional:
 
 - `encoding` (String)
 - `snapshot_as_read` (Boolean) Show snapshot rows as read (r/4/read) instead of insert
+
+
+<a id="nestedatt--source--mysql--system_columns--source"></a>
+### Nested Schema for `source.mysql.system_columns.source`
 
 
 <a id="nestedatt--source--mysql--system_columns--synced_at"></a>
@@ -6806,6 +7452,7 @@ Optional:
 
 - `lsn` (Attributes) (see [below for nested schema](#nestedatt--source--oracle--system_columns--lsn))
 - `op` (Attributes) (see [below for nested schema](#nestedatt--source--oracle--system_columns--op))
+- `source` (Attributes) (see [below for nested schema](#nestedatt--source--oracle--system_columns--source))
 - `synced_at` (Attributes) (see [below for nested schema](#nestedatt--source--oracle--system_columns--synced_at))
 
 <a id="nestedatt--source--oracle--system_columns--lsn"></a>
@@ -6819,6 +7466,10 @@ Optional:
 
 - `encoding` (String)
 - `snapshot_as_read` (Boolean) Show snapshot rows as read (r/4/read) instead of insert
+
+
+<a id="nestedatt--source--oracle--system_columns--source"></a>
+### Nested Schema for `source.oracle.system_columns.source`
 
 
 <a id="nestedatt--source--oracle--system_columns--synced_at"></a>
@@ -7253,6 +7904,7 @@ Optional:
 
 - `lsn` (Attributes) (see [below for nested schema](#nestedatt--source--postgres--system_columns--lsn))
 - `op` (Attributes) (see [below for nested schema](#nestedatt--source--postgres--system_columns--op))
+- `source` (Attributes) (see [below for nested schema](#nestedatt--source--postgres--system_columns--source))
 - `synced_at` (Attributes) (see [below for nested schema](#nestedatt--source--postgres--system_columns--synced_at))
 
 <a id="nestedatt--source--postgres--system_columns--lsn"></a>
@@ -7266,6 +7918,10 @@ Optional:
 
 - `encoding` (String)
 - `snapshot_as_read` (Boolean) Show snapshot rows as read (r/4/read) instead of insert
+
+
+<a id="nestedatt--source--postgres--system_columns--source"></a>
+### Nested Schema for `source.postgres.system_columns.source`
 
 
 <a id="nestedatt--source--postgres--system_columns--synced_at"></a>
@@ -7735,6 +8391,7 @@ Optional:
 
 - `lsn` (Attributes) (see [below for nested schema](#nestedatt--source--sqlserver--system_columns--lsn))
 - `op` (Attributes) (see [below for nested schema](#nestedatt--source--sqlserver--system_columns--op))
+- `source` (Attributes) (see [below for nested schema](#nestedatt--source--sqlserver--system_columns--source))
 - `synced_at` (Attributes) (see [below for nested schema](#nestedatt--source--sqlserver--system_columns--synced_at))
 
 <a id="nestedatt--source--sqlserver--system_columns--lsn"></a>
@@ -7748,6 +8405,10 @@ Optional:
 
 - `encoding` (String)
 - `snapshot_as_read` (Boolean) Show snapshot rows as read (r/4/read) instead of insert
+
+
+<a id="nestedatt--source--sqlserver--system_columns--source"></a>
+### Nested Schema for `source.sqlserver.system_columns.source`
 
 
 <a id="nestedatt--source--sqlserver--system_columns--synced_at"></a>
@@ -7900,7 +8561,9 @@ Optional:
 
 Optional:
 
-- `max_buffer_rows` (Number) Number of rows to collect per batch, defaults to 1024
+- `max_buffer_bytes` (Number) Maximum source bytes per snapshot batch. Omission uses the source default.
+Zero disables byte batching. A batch may exceed this limit by one row.
+- `max_buffer_rows` (Number) Maximum rows per snapshot batch. Zero uses the source default.
 
 
 

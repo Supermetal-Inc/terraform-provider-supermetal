@@ -517,6 +517,45 @@ func (e ConnectorIcebergParquetVersion) Valid() bool {
 	}
 }
 
+// Defines values for ConnectorIcebergSlatedbIndexProfile.
+const (
+	Fleet       ConnectorIcebergSlatedbIndexProfile = "Fleet"
+	Performance ConnectorIcebergSlatedbIndexProfile = "Performance"
+)
+
+// Valid indicates whether the value is a known member of the ConnectorIcebergSlatedbIndexProfile enum.
+func (e ConnectorIcebergSlatedbIndexProfile) Valid() bool {
+	switch e {
+	case Fleet:
+		return true
+	case Performance:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConnectorIcebergSnapshotDistributionMode.
+const (
+	ConnectorIcebergSnapshotDistributionModeAuto ConnectorIcebergSnapshotDistributionMode = "Auto"
+	ConnectorIcebergSnapshotDistributionModeHash ConnectorIcebergSnapshotDistributionMode = "Hash"
+	ConnectorIcebergSnapshotDistributionModeNone ConnectorIcebergSnapshotDistributionMode = "None"
+)
+
+// Valid indicates whether the value is a known member of the ConnectorIcebergSnapshotDistributionMode enum.
+func (e ConnectorIcebergSnapshotDistributionMode) Valid() bool {
+	switch e {
+	case ConnectorIcebergSnapshotDistributionModeAuto:
+		return true
+	case ConnectorIcebergSnapshotDistributionModeHash:
+		return true
+	case ConnectorIcebergSnapshotDistributionModeNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConnectorIcebergSpecVersion.
 const (
 	ConnectorIcebergSpecVersionV1 ConnectorIcebergSpecVersion = "V1"
@@ -1340,7 +1379,7 @@ type ConnectorBigqueryBigQuerySink struct {
 	ExecutionProjectId *string                        `json:"execution_project_id,omitempty"`
 	HistoryMode        *ConnectorMigrationHistoryMode `json:"history_mode,omitempty"`
 
-	// MaxSnapshotConcurrency Maximum concurrent snapshot writes to BigQuery (0 = no limit). Lower this if BigQuery reports rate limits during large snapshots.
+	// MaxSnapshotConcurrency Maximum concurrent writes to BigQuery (0 = no limit). Lower this if BigQuery reports rate limits.
 	MaxSnapshotConcurrency *int32                               `json:"max_snapshot_concurrency,omitempty"`
 	MergeSchedule          *ConnectorMigrationMergeSchedule     `json:"merge_schedule,omitempty"`
 	MigrationStrategy      *ConnectorMigrationMigrationStrategy `json:"migration_strategy,omitempty"`
@@ -1737,6 +1776,100 @@ type ConnectorCatalogWidenToString = map[string]interface{}
 // ConnectorCatalogXxh3128 Fast non cryptographic hash
 type ConnectorCatalogXxh3128 = map[string]interface{}
 
+// ConnectorCheckpointAccepted The source can resume from the proposed checkpoint
+type ConnectorCheckpointAccepted struct {
+	// Replayed Transactions CDC reads again and applies to the target again
+	Replayed *string `json:"replayed,omitempty"`
+
+	// Skipped Transactions CDC skips. Their changes never reach the target.
+	Skipped *string `json:"skipped,omitempty"`
+}
+
+// ConnectorCheckpointCheckpointChanged Checkpoint before and after a change
+type ConnectorCheckpointCheckpointChanged struct {
+	// Checkpoint Saved CDC checkpoint of a connector. Covers sources that resume from one log position.
+	Checkpoint ConnectorCheckpointConnectorCheckpoint `json:"checkpoint"`
+
+	// Previous Position from which CDC resumes. Each variant names a source and how it tracks its position.
+	Previous ConnectorCheckpointSourceCheckpoint `json:"previous"`
+}
+
+// ConnectorCheckpointCheckpointValidation Result of checking a proposed checkpoint against the source
+type ConnectorCheckpointCheckpointValidation struct {
+	// Commands Statements run against the source
+	Commands *[]string                  `json:"commands,omitempty"`
+	Outcome  ConnectorCheckpointOutcome `json:"outcome"`
+}
+
+// ConnectorCheckpointConnectorCheckpoint Saved CDC checkpoint of a connector. Covers sources that resume from one log position.
+type ConnectorCheckpointConnectorCheckpoint struct {
+	// LastCommittedAt UTC timestamp when CDC last saved a position. Absent until it saves one.
+	LastCommittedAt *string                   `json:"last_committed_at,omitempty"`
+	Saved           *ConnectorCheckpointSaved `json:"saved,omitempty"`
+}
+
+// ConnectorCheckpointEditable Position that can be edited
+type ConnectorCheckpointEditable struct {
+	// Checkpoint Position from which CDC resumes. Each variant names a source and how it tracks its position.
+	Checkpoint ConnectorCheckpointSourceCheckpoint `json:"checkpoint"`
+}
+
+// ConnectorCheckpointOutcome defines model for ConnectorCheckpointOutcome.
+type ConnectorCheckpointOutcome struct {
+	union json.RawMessage
+}
+
+// ConnectorCheckpointOutcome0 defines model for .
+type ConnectorCheckpointOutcome0 struct {
+	// Accepted The source can resume from the proposed checkpoint
+	Accepted ConnectorCheckpointAccepted `json:"accepted"`
+}
+
+// ConnectorCheckpointOutcome1 defines model for .
+type ConnectorCheckpointOutcome1 struct {
+	// Rejected The source cannot resume from the proposed checkpoint
+	Rejected ConnectorCheckpointRejected `json:"rejected"`
+}
+
+// ConnectorCheckpointRejected The source cannot resume from the proposed checkpoint
+type ConnectorCheckpointRejected struct {
+	Reason     string  `json:"reason"`
+	Suggestion *string `json:"suggestion,omitempty"`
+}
+
+// ConnectorCheckpointSaved defines model for ConnectorCheckpointSaved.
+type ConnectorCheckpointSaved struct {
+	union json.RawMessage
+}
+
+// ConnectorCheckpointSaved0 defines model for .
+type ConnectorCheckpointSaved0 struct {
+	// Editable Position that can be edited
+	Editable ConnectorCheckpointEditable `json:"editable"`
+}
+
+// ConnectorCheckpointSaved1 defines model for .
+type ConnectorCheckpointSaved1 struct {
+	// Uneditable Position that cannot be edited through this API
+	Uneditable ConnectorCheckpointUneditable `json:"uneditable"`
+}
+
+// ConnectorCheckpointSourceCheckpoint Position from which CDC resumes. Each variant names a source and how it tracks its position.
+type ConnectorCheckpointSourceCheckpoint struct {
+	union json.RawMessage
+}
+
+// ConnectorCheckpointSourceCheckpoint0 defines model for .
+type ConnectorCheckpointSourceCheckpoint0 struct {
+	// MysqlGtid GTID set of the transactions that CDC has processed
+	MysqlGtid ConnectorMysqlMySqlGtidCheckpoint `json:"mysql_gtid"`
+}
+
+// ConnectorCheckpointUneditable Position that cannot be edited through this API
+type ConnectorCheckpointUneditable struct {
+	Reason string `json:"reason"`
+}
+
 // ConnectorClickhouseClickhouse ClickHouse server connection details
 type ConnectorClickhouseClickhouse struct {
 	// HttpUrl HTTP(S) URL of the ClickHouse server ("http://localhost:8123" or "https://<instance_id>.<region>.aws.clickhouse.cloud:8443")
@@ -1810,7 +1943,8 @@ type ConnectorClickhouseClickhouseSink struct {
 	TableNameModifier         *ConnectorClickhouseTableNameModifier               `json:"table_name_modifier,omitempty"`
 
 	// TargetDatabase Name of the database in ClickHouse where data will be written
-	TargetDatabase string `json:"target_database"`
+	TargetDatabase    string                                `json:"target_database"`
+	TimestampTimezone *ConnectorClickhouseTimestampTimezone `json:"timestamp_timezone,omitempty"`
 
 	// TtlDays Data retention in days based on sync time (0 = retain indefinitely)
 	TtlDays *int32 `json:"ttl_days,omitempty"`
@@ -1906,6 +2040,12 @@ type ConnectorClickhouseInsertDeduplication0 struct {
 	ContentHash ConnectorClickhouseContentHashDeduplication `json:"content_hash"`
 }
 
+// ConnectorClickhouseNamedTimezone Assume the timezone you enter and set it on each column
+type ConnectorClickhouseNamedTimezone struct {
+	// Timezone IANA timezone name, for example America/Los_Angeles
+	Timezone string `json:"timezone"`
+}
+
 // ConnectorClickhouseOrderBy defines model for ConnectorClickhouseOrderBy.
 type ConnectorClickhouseOrderBy struct {
 	// Entries ORDER BY entries such as ["country", "created_at", "id"]. Replaces the default primary key ordering. Values must be immutable per row. Under Fivetran naming, use target column names.
@@ -1917,6 +2057,9 @@ type ConnectorClickhousePartitioning struct {
 	// Expression PARTITION BY expression such as toYYYYMM(created_at). Values must be immutable per row, or updates and deletes leave stale rows in old partitions. Under Fivetran naming, use target column names.
 	Expression *string `json:"expression,omitempty"`
 }
+
+// ConnectorClickhouseServerTimezone Assume the ClickHouse server timezone and create the columns without a timezone
+type ConnectorClickhouseServerTimezone = map[string]interface{}
 
 // ConnectorClickhouseSnapshotLoadMode How snapshot rows are loaded into existing ClickHouse tables
 type ConnectorClickhouseSnapshotLoadMode string
@@ -1945,6 +2088,23 @@ type ConnectorClickhouseTableOption struct {
 
 	// ShardingKey Sharding expression for this table. Defaults to a hash of its primary key, or rand() for a keyless table. Under Fivetran naming, use target column names
 	ShardingKey *string `json:"sharding_key,omitempty"`
+}
+
+// ConnectorClickhouseTimestampTimezone Timezone to assume for source date and time values stored without one, such as SQL Server datetime2, Postgres timestamp, and MySQL DATETIME. Defaults to UTC
+type ConnectorClickhouseTimestampTimezone struct {
+	union json.RawMessage
+}
+
+// ConnectorClickhouseTimestampTimezone0 defines model for .
+type ConnectorClickhouseTimestampTimezone0 struct {
+	// ServerTimezone Assume the ClickHouse server timezone and create the columns without a timezone
+	ServerTimezone ConnectorClickhouseServerTimezone `json:"server_timezone"`
+}
+
+// ConnectorClickhouseTimestampTimezone1 defines model for .
+type ConnectorClickhouseTimestampTimezone1 struct {
+	// NamedTimezone Assume the timezone you enter and set it on each column
+	NamedTimezone ConnectorClickhouseNamedTimezone `json:"named_timezone"`
 }
 
 // ConnectorConnector Connector configuration
@@ -2260,6 +2420,110 @@ type ConnectorDuckdbQuack struct {
 
 	// Url URL of the Quack endpoint (e.g. "http://localhost:9494")
 	Url string `json:"url"`
+}
+
+// ConnectorDynamodbDynamodb DynamoDB connection
+type ConnectorDynamodbDynamodb struct {
+	// AccessKeyId AWS access key ID (leave blank to use the default credential chain)
+	AccessKeyId *string `json:"access_key_id,omitempty"`
+
+	// EndpointUrl Custom endpoint URL
+	EndpointUrl *string `json:"endpoint_url,omitempty"`
+
+	// ExternalId External ID for the role, if required.
+	ExternalId *string `json:"external_id,omitempty"`
+
+	// IamRoleArn IAM role ARN to assume.
+	IamRoleArn *string `json:"iam_role_arn,omitempty"`
+
+	// Region AWS region. Leave blank to use the default AWS region chain.
+	Region *string `json:"region,omitempty"`
+
+	// SecretAccessKey AWS secret access key
+	SecretAccessKey *string `json:"secret_access_key,omitempty"`
+}
+
+// ConnectorDynamodbDynamodbReplicationType DynamoDB replication method
+type ConnectorDynamodbDynamodbReplicationType struct {
+	union json.RawMessage
+}
+
+// ConnectorDynamodbDynamodbReplicationType0 DynamoDB Streams
+type ConnectorDynamodbDynamodbReplicationType0 struct {
+	// Streams DynamoDB Streams
+	Streams ConnectorDynamodbStreams `json:"streams"`
+}
+
+// ConnectorDynamodbDynamodbReplicationType1 Snapshot only
+type ConnectorDynamodbDynamodbReplicationType1 struct {
+	// Snapshot Snapshot only
+	Snapshot ConnectorDynamodbSnapshot `json:"snapshot"`
+}
+
+// ConnectorDynamodbDynamodbSchemaMode How DynamoDB items are mapped to the target schema
+type ConnectorDynamodbDynamodbSchemaMode struct {
+	union json.RawMessage
+}
+
+// ConnectorDynamodbDynamodbSchemaMode0 Infer schema from items, creating typed columns per attribute
+type ConnectorDynamodbDynamodbSchemaMode0 struct {
+	// SchemaMode Infer schema from items, creating typed columns per attribute
+	SchemaMode ConnectorDynamodbSchemaMode `json:"schema_mode"`
+}
+
+// ConnectorDynamodbDynamodbSchemaMode1 Store entire items as JSON in a fixed schema
+type ConnectorDynamodbDynamodbSchemaMode1 struct {
+	// SchemalessMode Store entire items as JSON in a fixed schema
+	SchemalessMode ConnectorDynamodbSchemalessMode `json:"schemaless_mode"`
+}
+
+// ConnectorDynamodbDynamodbSource DynamoDB replication source
+type ConnectorDynamodbDynamodbSource struct {
+	Catalog *ConnectorCatalogCatalog `json:"catalog,omitempty"`
+
+	// Connection Connection details
+	Connection ConnectorDynamodbDynamodb `json:"connection"`
+
+	// FlattenMaps Flatten nested maps into top level columns in schema mode or flattened JSON document keys in schemaless mode (address.city becomes address__city).
+	FlattenMaps *bool `json:"flatten_maps,omitempty"`
+
+	// FlattenMaxDepth Applies when Flatten Maps is on. Caps flattening at N nested map layers, and deeper maps stay as JSON. 0 means unlimited (default). Lists don't count toward depth.
+	FlattenMaxDepth *int32 `json:"flatten_max_depth,omitempty"`
+
+	// MaxConcurrentExports Maximum concurrent point in time export jobs. Set to 0 to use the default of 32. This limits export jobs, not snapshot ingestion tasks.
+	MaxConcurrentExports *int32 `json:"max_concurrent_exports,omitempty"`
+
+	// ReplicationType Replication method
+	ReplicationType ConnectorDynamodbDynamodbReplicationType `json:"replication_type"`
+	S3Export        *ConnectorBufferObjectStore              `json:"s3_export,omitempty"`
+	SystemColumns   *ConnectorMigrationSystemColumns         `json:"system_columns,omitempty"`
+}
+
+// ConnectorDynamodbSchemaMode Infer Arrow schemas from item structure, creating typed columns for each attribute
+type ConnectorDynamodbSchemaMode struct {
+	// InferTypedStrings Infer numeric and temporal types from string values
+	InferTypedStrings *bool `json:"infer_typed_strings,omitempty"`
+}
+
+// ConnectorDynamodbSchemalessMode Store items in a fixed schema with key columns and a JSON document column
+type ConnectorDynamodbSchemalessMode = map[string]interface{}
+
+// ConnectorDynamodbSnapshot Initial snapshot only, no CDC
+type ConnectorDynamodbSnapshot struct {
+	// SchemaMode How items are mapped to the target schema
+	SchemaMode ConnectorDynamodbDynamodbSchemaMode `json:"schema_mode"`
+}
+
+// ConnectorDynamodbStreams Requires point in time recovery and a stream with new and old images
+type ConnectorDynamodbStreams struct {
+	// MaxConcurrentGetRecords Maximum concurrent DynamoDB Streams reads, including responses awaiting downstream durability. Set to 0 to use the default of 512. Higher values can reduce polling delay for tables with many shards but use more memory and network connections.
+	MaxConcurrentGetRecords *int32 `json:"max_concurrent_get_records,omitempty"`
+
+	// MaxIdlePollIntervalSeconds Maximum polling interval in seconds after a shard has remained quiet for five minutes. Set to 0 to use the default of 10. Lower values reduce wake latency but increase billed GetRecords calls.
+	MaxIdlePollIntervalSeconds *int32 `json:"max_idle_poll_interval_seconds,omitempty"`
+
+	// SchemaMode How items are mapped to the target schema
+	SchemaMode ConnectorDynamodbDynamodbSchemaMode `json:"schema_mode"`
 }
 
 // ConnectorFileAutoTableMapping Each file becomes its own table, with filename as table name
@@ -2774,20 +3038,24 @@ type ConnectorIcebergIcebergSink struct {
 	Catalog ConnectorIcebergCatalog `json:"catalog"`
 
 	// MaxCatalogConcurrency Maximum concurrent catalog operations. 0 means unbounded.
-	MaxCatalogConcurrency *int32                                           `json:"max_catalog_concurrency,omitempty"`
-	MetadataCompression   *ConnectorIcebergIcebergSink_MetadataCompression `json:"metadata_compression,omitempty"`
-	MigrationStrategy     *ConnectorMigrationMigrationStrategy             `json:"migration_strategy,omitempty"`
-	Parquet               *ConnectorIcebergParquetWriterSettings           `json:"parquet,omitempty"`
-	SpecVersion           *ConnectorIcebergIcebergSink_SpecVersion         `json:"spec_version,omitempty"`
-	StorageCredentials    *ConnectorIcebergStorageCredentials              `json:"storage_credentials,omitempty"`
+	MaxCatalogConcurrency    *int32                                                `json:"max_catalog_concurrency,omitempty"`
+	MetadataCompression      *ConnectorIcebergIcebergSink_MetadataCompression      `json:"metadata_compression,omitempty"`
+	MigrationStrategy        *ConnectorMigrationMigrationStrategy                  `json:"migration_strategy,omitempty"`
+	Parquet                  *ConnectorIcebergParquetWriterSettings                `json:"parquet,omitempty"`
+	SnapshotDistributionMode *ConnectorIcebergIcebergSink_SnapshotDistributionMode `json:"snapshot_distribution_mode,omitempty"`
+	SpecVersion              *ConnectorIcebergIcebergSink_SpecVersion              `json:"spec_version,omitempty"`
+	StorageCredentials       *ConnectorIcebergStorageCredentials                   `json:"storage_credentials,omitempty"`
 
-	// TargetNamespace Target namespace (e.g., ["my_database", "my_schema"])
+	// TargetNamespace Namespace for replicated tables. By default, tables keep their source database and schema below it. Use {database}, {schema}, or {database_or_schema} to put tables directly in a namespace named after their source, such as analytics_{schema}.
 	TargetNamespace              []string                                                  `json:"target_namespace"`
 	TruncateHistoryTableIfExists *ConnectorIcebergIcebergSink_TruncateHistoryTableIfExists `json:"truncate_history_table_if_exists,omitempty"`
 
 	// TruncateTableIfExists Truncate existing table data before snapshot load to prevent duplicates. Old data remains in previous Iceberg snapshots for time-travel recovery. The truncation snapshot stores `sm.truncated_from_snapshot` in its summary properties, queryable via `SELECT * FROM table$snapshots`.
 	TruncateTableIfExists *bool                             `json:"truncate_table_if_exists,omitempty"`
 	TypeConversion        *ConnectorMigrationTypeConversion `json:"type_conversion,omitempty"`
+
+	// UseNestedNamespace Keep each source database and schema below the target namespace. Turn this off to place tables directly in it, where source tables with the same name write to the same table.
+	UseNestedNamespace *bool `json:"use_nested_namespace,omitempty"`
 
 	// VendedCredentials Unused, reserved for future vended credentials support
 	VendedCredentials *bool                      `json:"vended_credentials,omitempty"`
@@ -2796,6 +3064,11 @@ type ConnectorIcebergIcebergSink struct {
 
 // ConnectorIcebergIcebergSink_MetadataCompression defines model for ConnectorIcebergIcebergSink.MetadataCompression.
 type ConnectorIcebergIcebergSink_MetadataCompression struct {
+	union json.RawMessage
+}
+
+// ConnectorIcebergIcebergSink_SnapshotDistributionMode defines model for ConnectorIcebergIcebergSink.SnapshotDistributionMode.
+type ConnectorIcebergIcebergSink_SnapshotDistributionMode struct {
 	union json.RawMessage
 }
 
@@ -2863,7 +3136,7 @@ type ConnectorIcebergParquetWriterSettings struct {
 	// CompressionLevel Compression level (1-22 for Zstd, 0-9 for Gzip/Brotli)
 	CompressionLevel *int32 `json:"compression_level,omitempty"`
 
-	// TargetFileSizeMb Target file size in MB
+	// TargetFileSizeMb Target file size in MB. Smaller files reduce snapshot memory use.
 	TargetFileSizeMb *int32                                         `json:"target_file_size_mb,omitempty"`
 	Version          *ConnectorIcebergParquetWriterSettings_Version `json:"version,omitempty"`
 }
@@ -3017,9 +3290,21 @@ type ConnectorIcebergSigV4Auth struct {
 // ConnectorIcebergSlatedbIndex Primary key index stored in object storage
 type ConnectorIcebergSlatedbIndex struct {
 	// CacheSizeMb Local disk cache for index reads, in MB. Each connector uses up to this much disk. The whole index fits in about 20 MB per million target rows with integer keys and 40 MB with string or UUID keys. Half that usually covers the rows a workload updates.
-	CacheSizeMb *int32                      `json:"cache_size_mb,omitempty"`
-	ObjectStore *ConnectorBufferObjectStore `json:"object_store,omitempty"`
+	CacheSizeMb *int32                                `json:"cache_size_mb,omitempty"`
+	ObjectStore *ConnectorBufferObjectStore           `json:"object_store,omitempty"`
+	Profile     *ConnectorIcebergSlatedbIndex_Profile `json:"profile,omitempty"`
 }
+
+// ConnectorIcebergSlatedbIndex_Profile defines model for ConnectorIcebergSlatedbIndex.Profile.
+type ConnectorIcebergSlatedbIndex_Profile struct {
+	union json.RawMessage
+}
+
+// ConnectorIcebergSlatedbIndexProfile How much memory and compaction work the index uses
+type ConnectorIcebergSlatedbIndexProfile string
+
+// ConnectorIcebergSnapshotDistributionMode How the initial snapshot groups rows into partition files
+type ConnectorIcebergSnapshotDistributionMode string
 
 // ConnectorIcebergSnowflakeCatalog Snowflake Iceberg catalog configuration
 type ConnectorIcebergSnowflakeCatalog struct {
@@ -3257,17 +3542,26 @@ type ConnectorKafkaAuth struct {
 	Password *string                      `json:"password,omitempty"`
 	Protocol *ConnectorKafkaAuth_Protocol `json:"protocol,omitempty"`
 
-	// SslCaLocation Server-side filesystem path to the CA certificate file (must be readable by the Supermetal process)
+	// SslCaLocation Path to the CA certificate file on the Supermetal agent
 	SslCaLocation *string `json:"ssl_ca_location,omitempty"`
 
-	// SslCertificateLocation Server-side filesystem path to the client certificate file (must be readable by the Supermetal process)
+	// SslCaPem CA certificate in PEM format, used to verify the broker certificates
+	SslCaPem *string `json:"ssl_ca_pem,omitempty"`
+
+	// SslCertificateLocation Path to the client certificate file on the Supermetal agent
 	SslCertificateLocation *string `json:"ssl_certificate_location,omitempty"`
 
-	// SslKeyLocation Server-side filesystem path to the client private key file (must be readable by the Supermetal process)
+	// SslCertificatePem Client certificate in PEM format, for mutual TLS
+	SslCertificatePem *string `json:"ssl_certificate_pem,omitempty"`
+
+	// SslKeyLocation Path to the client private key file on the Supermetal agent
 	SslKeyLocation *string `json:"ssl_key_location,omitempty"`
 
 	// SslKeyPassword Password for the client private key
 	SslKeyPassword *string `json:"ssl_key_password,omitempty"`
+
+	// SslKeyPem Client private key in PEM format, for mutual TLS
+	SslKeyPem *string `json:"ssl_key_pem,omitempty"`
 
 	// Username Username for SASL authentication
 	Username *string `json:"username,omitempty"`
@@ -3704,7 +3998,11 @@ type ConnectorLimitsLimits struct {
 
 // ConnectorLimitsSnapshot Snapshot batching configuration
 type ConnectorLimitsSnapshot struct {
-	// MaxBufferRows Number of rows to collect per batch, defaults to 1024
+	// MaxBufferBytes Maximum source bytes per snapshot batch. Omission uses the source default.
+	// Zero disables byte batching. A batch may exceed this limit by one row.
+	MaxBufferBytes *int64 `json:"max_buffer_bytes,omitempty"`
+
+	// MaxBufferRows Maximum rows per snapshot batch. Zero uses the source default.
 	MaxBufferRows *int64 `json:"max_buffer_rows,omitempty"`
 }
 
@@ -3850,7 +4148,7 @@ type ConnectorMigrationNanosecondMode string
 type ConnectorMigrationNumeric struct {
 	Mode *ConnectorMigrationNumeric_Mode `json:"mode,omitempty"`
 
-	// Precision Target decimal precision, 1-38 (Decimal mode only)
+	// Precision Target decimal precision (Decimal mode only)
 	Precision *int32 `json:"precision,omitempty"`
 
 	// Scale Target decimal scale, 0 through precision (Decimal mode only)
@@ -3890,6 +4188,9 @@ type ConnectorMigrationPeakWindow struct {
 	StartsAt ConnectorScheduleCron `json:"starts_at"`
 }
 
+// ConnectorMigrationSource Track the source table that produced each row
+type ConnectorMigrationSource = map[string]interface{}
+
 // ConnectorMigrationSyncedAt When the row was last written to the buffer
 type ConnectorMigrationSyncedAt = map[string]interface{}
 
@@ -3897,6 +4198,7 @@ type ConnectorMigrationSyncedAt = map[string]interface{}
 type ConnectorMigrationSystemColumns struct {
 	Lsn      *ConnectorMigrationLsn      `json:"lsn,omitempty"`
 	Op       *ConnectorMigrationOp       `json:"op,omitempty"`
+	Source   *ConnectorMigrationSource   `json:"source,omitempty"`
 	SyncedAt *ConnectorMigrationSyncedAt `json:"synced_at,omitempty"`
 }
 
@@ -4042,55 +4344,87 @@ type ConnectorMongoSslMode1 struct {
 // ConnectorMysqlDisable Disable SSL encryption
 type ConnectorMysqlDisable = map[string]interface{}
 
-// ConnectorMysqlMySql MySQL connection details
+// ConnectorMysqlMySql MySQL or MariaDB connection details
 type ConnectorMysqlMySql struct {
 	// Database Name of the database to connect to (if not specified, will discover all accessible databases)
 	Database *string `json:"database,omitempty"`
 
-	// Host MySQL server hostname or IP address ("mysql.example.com" or "192.168.0.10")
+	// Host MySQL or MariaDB server hostname or IP address ("database.example.com" or "192.168.0.10")
 	Host string `json:"host"`
 
 	// MaxPoolSize Maximum number of connections in the connection pool (0 for default)
 	MaxPoolSize *int32 `json:"max_pool_size,omitempty"`
 
-	// Password MySQL password for authentication
+	// Password MySQL or MariaDB password for authentication
 	Password *string `json:"password,omitempty"`
 
-	// Port Port number for the MySQL server
+	// Port Port number for the MySQL or MariaDB server
 	Port    *int32                  `json:"port,omitempty"`
 	SslMode *ConnectorMysqlSslMode  `json:"ssl_mode,omitempty"`
 	Tunnel  *ConnectorSshTunnelType `json:"tunnel,omitempty"`
 
-	// User MySQL username for authentication
+	// User MySQL or MariaDB username for authentication
 	User *string `json:"user,omitempty"`
 }
 
-// ConnectorMysqlMySqlSource MySQL replication source
+// ConnectorMysqlMySqlGtidCheckpoint GTID set of the transactions that CDC has processed
+type ConnectorMysqlMySqlGtidCheckpoint struct {
+	// GtidSet CDC resumes with the first transaction that is not in this set. Separate server UUIDs with commas or new lines.
+	GtidSet string `json:"gtid_set"`
+}
+
+// ConnectorMysqlMySqlSink MySQL replication target
+type ConnectorMysqlMySqlSink struct {
+	// Connection Connection details for the target MySQL server
+	Connection        ConnectorMysqlMySql                  `json:"connection"`
+	MigrationStrategy *ConnectorMigrationMigrationStrategy `json:"migration_strategy,omitempty"`
+
+	// TargetDatabase Destination database. When omitted, use the source schema or source database after naming transforms.
+	TargetDatabase *string                           `json:"target_database,omitempty"`
+	TypeConversion *ConnectorMigrationTypeConversion `json:"type_conversion,omitempty"`
+}
+
+// ConnectorMysqlMySqlSource MySQL or MariaDB replication source
 type ConnectorMysqlMySqlSource struct {
 	Catalog *ConnectorCatalogCatalog `json:"catalog,omitempty"`
 
-	// Connection Connection details for the source MySQL server
+	// Connection Connection details for the source MySQL or MariaDB server
 	Connection ConnectorMysqlMySql `json:"connection"`
 
-	// InferTinyint1AsBoolean Map signed MySQL `TINYINT(1)` columns to boolean on the target. Zero becomes false and every nonzero value becomes true. Disable to preserve the values as integers. `BIT(1)` is always mapped to boolean because MySQL constrains it to one bit.
+	// InferTinyint1AsBoolean Map signed MySQL or MariaDB `TINYINT(1)` columns to boolean on the target. Zero becomes false and every nonzero value becomes true. Disable to preserve the values as integers. `BIT(1)` is always mapped to boolean because both databases constrain it to one bit.
 	InferTinyint1AsBoolean *bool                                   `json:"infer_tinyint1_as_boolean,omitempty"`
 	KeylessTableStrategy   *ConnectorMigrationKeylessTableStrategy `json:"keyless_table_strategy,omitempty"`
 
-	// ParallelSnapshotsEnabled Use parallel snapshots for initial data synchronization
+	// ParallelSnapshotsEnabled Read several ranges of each table or partition at once during a snapshot
 	ParallelSnapshotsEnabled *bool `json:"parallel_snapshots_enabled,omitempty"`
 
-	// SkipGtidSet CDC skips transactions in this set. Their changes may be absent from the target.
+	// SkipGtidSet CDC skips transactions in this set at every start. Their changes may be absent from the target. To skip GTIDs once, edit the checkpoint instead.
 	SkipGtidSet *string `json:"skip_gtid_set,omitempty"`
 
 	// SkipSnapshot Skip the initial snapshot and start CDC from the current binlog position
-	SkipSnapshot  *bool                            `json:"skip_snapshot,omitempty"`
-	SystemColumns *ConnectorMigrationSystemColumns `json:"system_columns,omitempty"`
+	SkipSnapshot *bool `json:"skip_snapshot,omitempty"`
+
+	// SnapshotPageSizeMb Approximate megabytes read in one snapshot transaction (0 for the default of 512)
+	SnapshotPageSizeMb *int32 `json:"snapshot_page_size_mb,omitempty"`
+
+	// SnapshotParallelRanges Snapshot reads of one table or partition to run at once (0 for the connection pool size minus the planning connections). With parallel snapshots off, each partition reads on one connection
+	SnapshotParallelRanges *int32 `json:"snapshot_parallel_ranges,omitempty"`
+
+	// SnapshotPlanningConcurrency Snapshot planning queries to run at once, at most a quarter of the connection pool and at least one (0 for the default of 2)
+	SnapshotPlanningConcurrency *int32 `json:"snapshot_planning_concurrency,omitempty"`
+
+	// SnapshotPlanningQueryTimeoutSeconds Seconds one snapshot planning query may run or wait for a lock (0 for the default of 60)
+	SnapshotPlanningQueryTimeoutSeconds *int32 `json:"snapshot_planning_query_timeout_seconds,omitempty"`
+
+	// SnapshotPlanningTimeoutSeconds Seconds a partition may spend in split attempts before it reads as one range (0 for the default of 1800)
+	SnapshotPlanningTimeoutSeconds *int32                           `json:"snapshot_planning_timeout_seconds,omitempty"`
+	SystemColumns                  *ConnectorMigrationSystemColumns `json:"system_columns,omitempty"`
 }
 
 // ConnectorMysqlRequire Require SSL encryption without certificate verification
 type ConnectorMysqlRequire = map[string]interface{}
 
-// ConnectorMysqlSslMode SSL encryption mode for the connection to MySQL
+// ConnectorMysqlSslMode SSL encryption mode for the connection to MySQL or MariaDB
 type ConnectorMysqlSslMode struct {
 	union json.RawMessage
 }
@@ -4583,6 +4917,12 @@ type ConnectorSink13 struct {
 	Redshift ConnectorRedshiftRedshiftSink `json:"redshift"`
 }
 
+// ConnectorSink14 defines model for .
+type ConnectorSink14 struct {
+	// Mysql MySQL replication target
+	Mysql ConnectorMysqlMySqlSink `json:"mysql"`
+}
+
 // ConnectorSnowflakeAuth Authentication method for connecting to Snowflake
 type ConnectorSnowflakeAuth struct {
 	union json.RawMessage
@@ -4636,10 +4976,13 @@ type ConnectorSnowflakeSnowflake struct {
 // ConnectorSnowflakeSnowflakeSink Snowflake destination
 type ConnectorSnowflakeSnowflakeSink struct {
 	// Connection Connection details for the target Snowflake account
-	Connection        ConnectorSnowflakeSnowflake          `json:"connection"`
-	HistoryMode       *ConnectorMigrationHistoryMode       `json:"history_mode,omitempty"`
-	MergeSchedule     *ConnectorMigrationMergeSchedule     `json:"merge_schedule,omitempty"`
-	MigrationStrategy *ConnectorMigrationMigrationStrategy `json:"migration_strategy,omitempty"`
+	Connection  ConnectorSnowflakeSnowflake    `json:"connection"`
+	HistoryMode *ConnectorMigrationHistoryMode `json:"history_mode,omitempty"`
+
+	// MaxSnapshotConcurrency Maximum concurrent snapshot loads per connector. Zero allows unlimited loads. Set a positive limit if Snowflake returns 503 errors.
+	MaxSnapshotConcurrency *int32                               `json:"max_snapshot_concurrency,omitempty"`
+	MergeSchedule          *ConnectorMigrationMergeSchedule     `json:"merge_schedule,omitempty"`
+	MigrationStrategy      *ConnectorMigrationMigrationStrategy `json:"migration_strategy,omitempty"`
 
 	// StorageIntegration Storage integration Snowflake uses to read the buffer. Required for Google Cloud Storage buffers and accounts that require integrations. The name is case sensitive
 	StorageIntegration *string `json:"storage_integration,omitempty"`
@@ -4673,7 +5016,7 @@ type ConnectorSource1 struct {
 
 // ConnectorSource2 defines model for .
 type ConnectorSource2 struct {
-	// Mysql MySQL replication source
+	// Mysql MySQL or MariaDB replication source
 	Mysql ConnectorMysqlMySqlSource `json:"mysql"`
 }
 
@@ -4705,6 +5048,12 @@ type ConnectorSource6 struct {
 type ConnectorSource7 struct {
 	// Clickhouse ClickHouse replication source
 	Clickhouse ConnectorClickhouseClickhouseSource `json:"clickhouse"`
+}
+
+// ConnectorSource8 defines model for .
+type ConnectorSource8 struct {
+	// Dynamodb DynamoDB replication source
+	Dynamodb ConnectorDynamodbDynamodbSource `json:"dynamodb"`
 }
 
 // ConnectorSqlServerAdAuth Credentials for Azure Active Directory authentication
@@ -5561,6 +5910,12 @@ type GetCatalogParams struct {
 	// running validation. Used in edit mode where the frontend never has the
 	// original secret values.
 	ConnectorId *string `form:"connector_id,omitempty" json:"connector_id,omitempty"`
+
+	// FilterByCatalog Whether to return only the tables that the catalog in the source configuration includes. Defaults to false.
+	FilterByCatalog *bool `form:"filter_by_catalog,omitempty" json:"filter_by_catalog,omitempty"`
+
+	// IncludeColumns Whether to return available column metadata. Defaults to true. Oracle returns an error when the requested tables exceed its column discovery limit.
+	IncludeColumns *bool `form:"include_columns,omitempty" json:"include_columns,omitempty"`
 }
 
 // GetConnectorHistoryParams defines parameters for GetConnectorHistory.
@@ -5654,6 +6009,12 @@ type PatchConnectorApplicationMergePatchPlusJSONRequestBody = PatchConnectorAppl
 
 // CreateConnectorJSONRequestBody defines body for CreateConnector for application/json ContentType.
 type CreateConnectorJSONRequestBody = ConnectorConnector
+
+// SetCheckpointJSONRequestBody defines body for SetCheckpoint for application/json ContentType.
+type SetCheckpointJSONRequestBody = ConnectorCheckpointSourceCheckpoint
+
+// ValidateCheckpointJSONRequestBody defines body for ValidateCheckpoint for application/json ContentType.
+type ValidateCheckpointJSONRequestBody = ConnectorCheckpointSourceCheckpoint
 
 // CreateTaskJSONRequestBody defines body for CreateTask for application/json ContentType.
 type CreateTaskJSONRequestBody = ConnectorTaskRequest
@@ -6464,6 +6825,166 @@ func (t *ConnectorCatalogTargetTableOption) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsConnectorCheckpointOutcome0 returns the union data inside the ConnectorCheckpointOutcome as a ConnectorCheckpointOutcome0
+func (t ConnectorCheckpointOutcome) AsConnectorCheckpointOutcome0() (ConnectorCheckpointOutcome0, error) {
+	var body ConnectorCheckpointOutcome0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorCheckpointOutcome0 overwrites any union data inside the ConnectorCheckpointOutcome as the provided ConnectorCheckpointOutcome0
+func (t *ConnectorCheckpointOutcome) FromConnectorCheckpointOutcome0(v ConnectorCheckpointOutcome0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorCheckpointOutcome0 performs a merge with any union data inside the ConnectorCheckpointOutcome, using the provided ConnectorCheckpointOutcome0
+func (t *ConnectorCheckpointOutcome) MergeConnectorCheckpointOutcome0(v ConnectorCheckpointOutcome0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConnectorCheckpointOutcome1 returns the union data inside the ConnectorCheckpointOutcome as a ConnectorCheckpointOutcome1
+func (t ConnectorCheckpointOutcome) AsConnectorCheckpointOutcome1() (ConnectorCheckpointOutcome1, error) {
+	var body ConnectorCheckpointOutcome1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorCheckpointOutcome1 overwrites any union data inside the ConnectorCheckpointOutcome as the provided ConnectorCheckpointOutcome1
+func (t *ConnectorCheckpointOutcome) FromConnectorCheckpointOutcome1(v ConnectorCheckpointOutcome1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorCheckpointOutcome1 performs a merge with any union data inside the ConnectorCheckpointOutcome, using the provided ConnectorCheckpointOutcome1
+func (t *ConnectorCheckpointOutcome) MergeConnectorCheckpointOutcome1(v ConnectorCheckpointOutcome1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConnectorCheckpointOutcome) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConnectorCheckpointOutcome) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsConnectorCheckpointSaved0 returns the union data inside the ConnectorCheckpointSaved as a ConnectorCheckpointSaved0
+func (t ConnectorCheckpointSaved) AsConnectorCheckpointSaved0() (ConnectorCheckpointSaved0, error) {
+	var body ConnectorCheckpointSaved0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorCheckpointSaved0 overwrites any union data inside the ConnectorCheckpointSaved as the provided ConnectorCheckpointSaved0
+func (t *ConnectorCheckpointSaved) FromConnectorCheckpointSaved0(v ConnectorCheckpointSaved0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorCheckpointSaved0 performs a merge with any union data inside the ConnectorCheckpointSaved, using the provided ConnectorCheckpointSaved0
+func (t *ConnectorCheckpointSaved) MergeConnectorCheckpointSaved0(v ConnectorCheckpointSaved0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConnectorCheckpointSaved1 returns the union data inside the ConnectorCheckpointSaved as a ConnectorCheckpointSaved1
+func (t ConnectorCheckpointSaved) AsConnectorCheckpointSaved1() (ConnectorCheckpointSaved1, error) {
+	var body ConnectorCheckpointSaved1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorCheckpointSaved1 overwrites any union data inside the ConnectorCheckpointSaved as the provided ConnectorCheckpointSaved1
+func (t *ConnectorCheckpointSaved) FromConnectorCheckpointSaved1(v ConnectorCheckpointSaved1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorCheckpointSaved1 performs a merge with any union data inside the ConnectorCheckpointSaved, using the provided ConnectorCheckpointSaved1
+func (t *ConnectorCheckpointSaved) MergeConnectorCheckpointSaved1(v ConnectorCheckpointSaved1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConnectorCheckpointSaved) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConnectorCheckpointSaved) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsConnectorCheckpointSourceCheckpoint0 returns the union data inside the ConnectorCheckpointSourceCheckpoint as a ConnectorCheckpointSourceCheckpoint0
+func (t ConnectorCheckpointSourceCheckpoint) AsConnectorCheckpointSourceCheckpoint0() (ConnectorCheckpointSourceCheckpoint0, error) {
+	var body ConnectorCheckpointSourceCheckpoint0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorCheckpointSourceCheckpoint0 overwrites any union data inside the ConnectorCheckpointSourceCheckpoint as the provided ConnectorCheckpointSourceCheckpoint0
+func (t *ConnectorCheckpointSourceCheckpoint) FromConnectorCheckpointSourceCheckpoint0(v ConnectorCheckpointSourceCheckpoint0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorCheckpointSourceCheckpoint0 performs a merge with any union data inside the ConnectorCheckpointSourceCheckpoint, using the provided ConnectorCheckpointSourceCheckpoint0
+func (t *ConnectorCheckpointSourceCheckpoint) MergeConnectorCheckpointSourceCheckpoint0(v ConnectorCheckpointSourceCheckpoint0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConnectorCheckpointSourceCheckpoint) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConnectorCheckpointSourceCheckpoint) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsConnectorClickhouseClickhouseEngine returns the union data inside the ConnectorClickhouseClickhouseSink_Engine as a ConnectorClickhouseClickhouseEngine
 func (t ConnectorClickhouseClickhouseSink_Engine) AsConnectorClickhouseClickhouseEngine() (ConnectorClickhouseClickhouseEngine, error) {
 	var body ConnectorClickhouseClickhouseEngine
@@ -6702,6 +7223,68 @@ func (t ConnectorClickhouseTableNameModifier) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ConnectorClickhouseTableNameModifier) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsConnectorClickhouseTimestampTimezone0 returns the union data inside the ConnectorClickhouseTimestampTimezone as a ConnectorClickhouseTimestampTimezone0
+func (t ConnectorClickhouseTimestampTimezone) AsConnectorClickhouseTimestampTimezone0() (ConnectorClickhouseTimestampTimezone0, error) {
+	var body ConnectorClickhouseTimestampTimezone0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorClickhouseTimestampTimezone0 overwrites any union data inside the ConnectorClickhouseTimestampTimezone as the provided ConnectorClickhouseTimestampTimezone0
+func (t *ConnectorClickhouseTimestampTimezone) FromConnectorClickhouseTimestampTimezone0(v ConnectorClickhouseTimestampTimezone0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorClickhouseTimestampTimezone0 performs a merge with any union data inside the ConnectorClickhouseTimestampTimezone, using the provided ConnectorClickhouseTimestampTimezone0
+func (t *ConnectorClickhouseTimestampTimezone) MergeConnectorClickhouseTimestampTimezone0(v ConnectorClickhouseTimestampTimezone0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConnectorClickhouseTimestampTimezone1 returns the union data inside the ConnectorClickhouseTimestampTimezone as a ConnectorClickhouseTimestampTimezone1
+func (t ConnectorClickhouseTimestampTimezone) AsConnectorClickhouseTimestampTimezone1() (ConnectorClickhouseTimestampTimezone1, error) {
+	var body ConnectorClickhouseTimestampTimezone1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorClickhouseTimestampTimezone1 overwrites any union data inside the ConnectorClickhouseTimestampTimezone as the provided ConnectorClickhouseTimestampTimezone1
+func (t *ConnectorClickhouseTimestampTimezone) FromConnectorClickhouseTimestampTimezone1(v ConnectorClickhouseTimestampTimezone1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorClickhouseTimestampTimezone1 performs a merge with any union data inside the ConnectorClickhouseTimestampTimezone, using the provided ConnectorClickhouseTimestampTimezone1
+func (t *ConnectorClickhouseTimestampTimezone) MergeConnectorClickhouseTimestampTimezone1(v ConnectorClickhouseTimestampTimezone1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConnectorClickhouseTimestampTimezone) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConnectorClickhouseTimestampTimezone) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -7022,6 +7605,130 @@ func (t ConnectorDuckdbDuckDbConnection) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ConnectorDuckdbDuckDbConnection) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsConnectorDynamodbDynamodbReplicationType0 returns the union data inside the ConnectorDynamodbDynamodbReplicationType as a ConnectorDynamodbDynamodbReplicationType0
+func (t ConnectorDynamodbDynamodbReplicationType) AsConnectorDynamodbDynamodbReplicationType0() (ConnectorDynamodbDynamodbReplicationType0, error) {
+	var body ConnectorDynamodbDynamodbReplicationType0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorDynamodbDynamodbReplicationType0 overwrites any union data inside the ConnectorDynamodbDynamodbReplicationType as the provided ConnectorDynamodbDynamodbReplicationType0
+func (t *ConnectorDynamodbDynamodbReplicationType) FromConnectorDynamodbDynamodbReplicationType0(v ConnectorDynamodbDynamodbReplicationType0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorDynamodbDynamodbReplicationType0 performs a merge with any union data inside the ConnectorDynamodbDynamodbReplicationType, using the provided ConnectorDynamodbDynamodbReplicationType0
+func (t *ConnectorDynamodbDynamodbReplicationType) MergeConnectorDynamodbDynamodbReplicationType0(v ConnectorDynamodbDynamodbReplicationType0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConnectorDynamodbDynamodbReplicationType1 returns the union data inside the ConnectorDynamodbDynamodbReplicationType as a ConnectorDynamodbDynamodbReplicationType1
+func (t ConnectorDynamodbDynamodbReplicationType) AsConnectorDynamodbDynamodbReplicationType1() (ConnectorDynamodbDynamodbReplicationType1, error) {
+	var body ConnectorDynamodbDynamodbReplicationType1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorDynamodbDynamodbReplicationType1 overwrites any union data inside the ConnectorDynamodbDynamodbReplicationType as the provided ConnectorDynamodbDynamodbReplicationType1
+func (t *ConnectorDynamodbDynamodbReplicationType) FromConnectorDynamodbDynamodbReplicationType1(v ConnectorDynamodbDynamodbReplicationType1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorDynamodbDynamodbReplicationType1 performs a merge with any union data inside the ConnectorDynamodbDynamodbReplicationType, using the provided ConnectorDynamodbDynamodbReplicationType1
+func (t *ConnectorDynamodbDynamodbReplicationType) MergeConnectorDynamodbDynamodbReplicationType1(v ConnectorDynamodbDynamodbReplicationType1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConnectorDynamodbDynamodbReplicationType) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConnectorDynamodbDynamodbReplicationType) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsConnectorDynamodbDynamodbSchemaMode0 returns the union data inside the ConnectorDynamodbDynamodbSchemaMode as a ConnectorDynamodbDynamodbSchemaMode0
+func (t ConnectorDynamodbDynamodbSchemaMode) AsConnectorDynamodbDynamodbSchemaMode0() (ConnectorDynamodbDynamodbSchemaMode0, error) {
+	var body ConnectorDynamodbDynamodbSchemaMode0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorDynamodbDynamodbSchemaMode0 overwrites any union data inside the ConnectorDynamodbDynamodbSchemaMode as the provided ConnectorDynamodbDynamodbSchemaMode0
+func (t *ConnectorDynamodbDynamodbSchemaMode) FromConnectorDynamodbDynamodbSchemaMode0(v ConnectorDynamodbDynamodbSchemaMode0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorDynamodbDynamodbSchemaMode0 performs a merge with any union data inside the ConnectorDynamodbDynamodbSchemaMode, using the provided ConnectorDynamodbDynamodbSchemaMode0
+func (t *ConnectorDynamodbDynamodbSchemaMode) MergeConnectorDynamodbDynamodbSchemaMode0(v ConnectorDynamodbDynamodbSchemaMode0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConnectorDynamodbDynamodbSchemaMode1 returns the union data inside the ConnectorDynamodbDynamodbSchemaMode as a ConnectorDynamodbDynamodbSchemaMode1
+func (t ConnectorDynamodbDynamodbSchemaMode) AsConnectorDynamodbDynamodbSchemaMode1() (ConnectorDynamodbDynamodbSchemaMode1, error) {
+	var body ConnectorDynamodbDynamodbSchemaMode1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorDynamodbDynamodbSchemaMode1 overwrites any union data inside the ConnectorDynamodbDynamodbSchemaMode as the provided ConnectorDynamodbDynamodbSchemaMode1
+func (t *ConnectorDynamodbDynamodbSchemaMode) FromConnectorDynamodbDynamodbSchemaMode1(v ConnectorDynamodbDynamodbSchemaMode1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorDynamodbDynamodbSchemaMode1 performs a merge with any union data inside the ConnectorDynamodbDynamodbSchemaMode, using the provided ConnectorDynamodbDynamodbSchemaMode1
+func (t *ConnectorDynamodbDynamodbSchemaMode) MergeConnectorDynamodbDynamodbSchemaMode1(v ConnectorDynamodbDynamodbSchemaMode1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConnectorDynamodbDynamodbSchemaMode) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConnectorDynamodbDynamodbSchemaMode) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -7884,6 +8591,42 @@ func (t *ConnectorIcebergIcebergSink_MetadataCompression) UnmarshalJSON(b []byte
 	return err
 }
 
+// AsConnectorIcebergSnapshotDistributionMode returns the union data inside the ConnectorIcebergIcebergSink_SnapshotDistributionMode as a ConnectorIcebergSnapshotDistributionMode
+func (t ConnectorIcebergIcebergSink_SnapshotDistributionMode) AsConnectorIcebergSnapshotDistributionMode() (ConnectorIcebergSnapshotDistributionMode, error) {
+	var body ConnectorIcebergSnapshotDistributionMode
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorIcebergSnapshotDistributionMode overwrites any union data inside the ConnectorIcebergIcebergSink_SnapshotDistributionMode as the provided ConnectorIcebergSnapshotDistributionMode
+func (t *ConnectorIcebergIcebergSink_SnapshotDistributionMode) FromConnectorIcebergSnapshotDistributionMode(v ConnectorIcebergSnapshotDistributionMode) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorIcebergSnapshotDistributionMode performs a merge with any union data inside the ConnectorIcebergIcebergSink_SnapshotDistributionMode, using the provided ConnectorIcebergSnapshotDistributionMode
+func (t *ConnectorIcebergIcebergSink_SnapshotDistributionMode) MergeConnectorIcebergSnapshotDistributionMode(v ConnectorIcebergSnapshotDistributionMode) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConnectorIcebergIcebergSink_SnapshotDistributionMode) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConnectorIcebergIcebergSink_SnapshotDistributionMode) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsConnectorIcebergSpecVersion returns the union data inside the ConnectorIcebergIcebergSink_SpecVersion as a ConnectorIcebergSpecVersion
 func (t ConnectorIcebergIcebergSink_SpecVersion) AsConnectorIcebergSpecVersion() (ConnectorIcebergSpecVersion, error) {
 	var body ConnectorIcebergSpecVersion
@@ -8122,6 +8865,42 @@ func (t ConnectorIcebergPkIndexBackend) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ConnectorIcebergPkIndexBackend) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsConnectorIcebergSlatedbIndexProfile returns the union data inside the ConnectorIcebergSlatedbIndex_Profile as a ConnectorIcebergSlatedbIndexProfile
+func (t ConnectorIcebergSlatedbIndex_Profile) AsConnectorIcebergSlatedbIndexProfile() (ConnectorIcebergSlatedbIndexProfile, error) {
+	var body ConnectorIcebergSlatedbIndexProfile
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorIcebergSlatedbIndexProfile overwrites any union data inside the ConnectorIcebergSlatedbIndex_Profile as the provided ConnectorIcebergSlatedbIndexProfile
+func (t *ConnectorIcebergSlatedbIndex_Profile) FromConnectorIcebergSlatedbIndexProfile(v ConnectorIcebergSlatedbIndexProfile) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorIcebergSlatedbIndexProfile performs a merge with any union data inside the ConnectorIcebergSlatedbIndex_Profile, using the provided ConnectorIcebergSlatedbIndexProfile
+func (t *ConnectorIcebergSlatedbIndex_Profile) MergeConnectorIcebergSlatedbIndexProfile(v ConnectorIcebergSlatedbIndexProfile) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConnectorIcebergSlatedbIndex_Profile) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConnectorIcebergSlatedbIndex_Profile) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -10714,6 +11493,32 @@ func (t *ConnectorSink) MergeConnectorSink13(v ConnectorSink13) error {
 	return err
 }
 
+// AsConnectorSink14 returns the union data inside the ConnectorSink as a ConnectorSink14
+func (t ConnectorSink) AsConnectorSink14() (ConnectorSink14, error) {
+	var body ConnectorSink14
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorSink14 overwrites any union data inside the ConnectorSink as the provided ConnectorSink14
+func (t *ConnectorSink) FromConnectorSink14(v ConnectorSink14) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorSink14 performs a merge with any union data inside the ConnectorSink, using the provided ConnectorSink14
+func (t *ConnectorSink) MergeConnectorSink14(v ConnectorSink14) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t ConnectorSink) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
@@ -10984,6 +11789,32 @@ func (t *ConnectorSource) FromConnectorSource7(v ConnectorSource7) error {
 
 // MergeConnectorSource7 performs a merge with any union data inside the ConnectorSource, using the provided ConnectorSource7
 func (t *ConnectorSource) MergeConnectorSource7(v ConnectorSource7) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConnectorSource8 returns the union data inside the ConnectorSource as a ConnectorSource8
+func (t ConnectorSource) AsConnectorSource8() (ConnectorSource8, error) {
+	var body ConnectorSource8
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConnectorSource8 overwrites any union data inside the ConnectorSource as the provided ConnectorSource8
+func (t *ConnectorSource) FromConnectorSource8(v ConnectorSource8) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConnectorSource8 performs a merge with any union data inside the ConnectorSource, using the provided ConnectorSource8
+func (t *ConnectorSource) MergeConnectorSource8(v ConnectorSource8) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -12790,6 +13621,49 @@ type ClientInterface interface {
 	// Corresponds with POST /api/v1/connectors/{connector_id} (the `CreateConnector` operationId).
 	CreateConnector(ctx context.Context, connectorId string, params *CreateConnectorParams, body CreateConnectorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetCheckpoint Get the saved CDC checkpoint
+	//
+	// Returns the position from which CDC resumes.
+	//
+	// Corresponds with GET /api/v1/connectors/{connector_id}/checkpoint (the `GetCheckpoint` operationId).
+	GetCheckpoint(ctx context.Context, connectorId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetCheckpointWithBody Change the CDC checkpoint
+	//
+	// Checks the checkpoint against the source and saves it. The connector must not be running. Start it to resume CDC from the new checkpoint.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/connectors/{connector_id}/checkpoint (the `SetCheckpoint` operationId).
+	SetCheckpointWithBody(ctx context.Context, connectorId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetCheckpoint Change the CDC checkpoint
+	//
+	// Checks the checkpoint against the source and saves it. The connector must not be running. Start it to resume CDC from the new checkpoint.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/connectors/{connector_id}/checkpoint (the `SetCheckpoint` operationId).
+	SetCheckpoint(ctx context.Context, connectorId string, body SetCheckpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ValidateCheckpointWithBody Check a proposed CDC checkpoint
+	//
+	// Checks the checkpoint against the source without saving it, and lists the transactions CDC would skip or read again.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/connectors/{connector_id}/checkpoint/validate (the `ValidateCheckpoint` operationId).
+	ValidateCheckpointWithBody(ctx context.Context, connectorId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ValidateCheckpoint Check a proposed CDC checkpoint
+	//
+	// Checks the checkpoint against the source without saving it, and lists the transactions CDC would skip or read again.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/connectors/{connector_id}/checkpoint/validate (the `ValidateCheckpoint` operationId).
+	ValidateCheckpoint(ctx context.Context, connectorId string, body ValidateCheckpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListTasks List tasks
 	//
 	// List the connector's recent tasks, newest first. Snapshot state and errors are reported on these task records.
@@ -13181,6 +14055,99 @@ func (c *Client) CreateConnector(ctx context.Context, connectorId string, params
 	return c.Client.Do(req)
 }
 
+// GetCheckpoint Get the saved CDC checkpoint
+//
+// Returns the position from which CDC resumes.
+//
+// Corresponds with GET /api/v1/connectors/{connector_id}/checkpoint (the `GetCheckpoint` operationId).
+func (c *Client) GetCheckpoint(ctx context.Context, connectorId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetCheckpointRequest(c.Server, connectorId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetCheckpointWithBody Change the CDC checkpoint
+//
+// Checks the checkpoint against the source and saves it. The connector must not be running. Start it to resume CDC from the new checkpoint.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/connectors/{connector_id}/checkpoint (the `SetCheckpoint` operationId).
+func (c *Client) SetCheckpointWithBody(ctx context.Context, connectorId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetCheckpointRequestWithBody(c.Server, connectorId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetCheckpoint Change the CDC checkpoint
+//
+// Checks the checkpoint against the source and saves it. The connector must not be running. Start it to resume CDC from the new checkpoint.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/connectors/{connector_id}/checkpoint (the `SetCheckpoint` operationId).
+func (c *Client) SetCheckpoint(ctx context.Context, connectorId string, body SetCheckpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetCheckpointRequest(c.Server, connectorId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ValidateCheckpointWithBody Check a proposed CDC checkpoint
+//
+// Checks the checkpoint against the source without saving it, and lists the transactions CDC would skip or read again.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/connectors/{connector_id}/checkpoint/validate (the `ValidateCheckpoint` operationId).
+func (c *Client) ValidateCheckpointWithBody(ctx context.Context, connectorId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewValidateCheckpointRequestWithBody(c.Server, connectorId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ValidateCheckpoint Check a proposed CDC checkpoint
+//
+// Checks the checkpoint against the source without saving it, and lists the transactions CDC would skip or read again.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/connectors/{connector_id}/checkpoint/validate (the `ValidateCheckpoint` operationId).
+func (c *Client) ValidateCheckpoint(ctx context.Context, connectorId string, body ValidateCheckpointJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewValidateCheckpointRequest(c.Server, connectorId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListTasks List tasks
 //
 // List the connector's recent tasks, newest first. Snapshot state and errors are reported on these task records.
@@ -13515,6 +14482,30 @@ func NewGetCatalogRequestWithBody(server string, params *GetCatalogParams, conte
 		if params.ConnectorId != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "connector_id", *params.ConnectorId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FilterByCatalog != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "filter_by_catalog", *params.FilterByCatalog, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IncludeColumns != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include_columns", *params.IncludeColumns, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -13967,6 +14958,134 @@ func NewCreateConnectorRequestWithBody(server string, connectorId string, params
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetCheckpointRequest constructs an http.Request for the GetCheckpoint method
+func NewGetCheckpointRequest(server string, connectorId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "connector_id", connectorId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/connectors/%s/checkpoint", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetCheckpointRequest calls the generic SetCheckpoint builder with application/json body
+func NewSetCheckpointRequest(server string, connectorId string, body SetCheckpointJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetCheckpointRequestWithBody(server, connectorId, "application/json", bodyReader)
+}
+
+// NewSetCheckpointRequestWithBody constructs an http.Request for the SetCheckpoint method, with any body, and a specified content type
+func NewSetCheckpointRequestWithBody(server string, connectorId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "connector_id", connectorId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/connectors/%s/checkpoint", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewValidateCheckpointRequest calls the generic ValidateCheckpoint builder with application/json body
+func NewValidateCheckpointRequest(server string, connectorId string, body ValidateCheckpointJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewValidateCheckpointRequestWithBody(server, connectorId, "application/json", bodyReader)
+}
+
+// NewValidateCheckpointRequestWithBody constructs an http.Request for the ValidateCheckpoint method, with any body, and a specified content type
+func NewValidateCheckpointRequestWithBody(server string, connectorId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "connector_id", connectorId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/connectors/%s/checkpoint/validate", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
@@ -14648,6 +15767,51 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/connectors/{connector_id} (the `CreateConnector` operationId).
 	CreateConnectorWithResponse(ctx context.Context, connectorId string, params *CreateConnectorParams, body CreateConnectorJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateConnectorResponse, error)
 
+	// GetCheckpointWithResponse Get the saved CDC checkpoint
+	//
+	// Returns the position from which CDC resumes.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/connectors/{connector_id}/checkpoint (the `GetCheckpoint` operationId).
+	GetCheckpointWithResponse(ctx context.Context, connectorId string, reqEditors ...RequestEditorFn) (*GetCheckpointResponse, error)
+
+	// SetCheckpointWithBodyWithResponse Change the CDC checkpoint
+	//
+	// Checks the checkpoint against the source and saves it. The connector must not be running. Start it to resume CDC from the new checkpoint.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/connectors/{connector_id}/checkpoint (the `SetCheckpoint` operationId).
+	SetCheckpointWithBodyWithResponse(ctx context.Context, connectorId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetCheckpointResponse, error)
+
+	// SetCheckpointWithResponse Change the CDC checkpoint
+	//
+	// Checks the checkpoint against the source and saves it. The connector must not be running. Start it to resume CDC from the new checkpoint.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/connectors/{connector_id}/checkpoint (the `SetCheckpoint` operationId).
+	SetCheckpointWithResponse(ctx context.Context, connectorId string, body SetCheckpointJSONRequestBody, reqEditors ...RequestEditorFn) (*SetCheckpointResponse, error)
+
+	// ValidateCheckpointWithBodyWithResponse Check a proposed CDC checkpoint
+	//
+	// Checks the checkpoint against the source without saving it, and lists the transactions CDC would skip or read again.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/connectors/{connector_id}/checkpoint/validate (the `ValidateCheckpoint` operationId).
+	ValidateCheckpointWithBodyWithResponse(ctx context.Context, connectorId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ValidateCheckpointResponse, error)
+
+	// ValidateCheckpointWithResponse Check a proposed CDC checkpoint
+	//
+	// Checks the checkpoint against the source without saving it, and lists the transactions CDC would skip or read again.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/connectors/{connector_id}/checkpoint/validate (the `ValidateCheckpoint` operationId).
+	ValidateCheckpointWithResponse(ctx context.Context, connectorId string, body ValidateCheckpointJSONRequestBody, reqEditors ...RequestEditorFn) (*ValidateCheckpointResponse, error)
+
 	// ListTasksWithResponse List tasks
 	//
 	// List the connector's recent tasks, newest first. Snapshot state and errors are reported on these task records.
@@ -15142,6 +16306,136 @@ func (r CreateConnectorResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateConnectorResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetCheckpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ConnectorCheckpointConnectorCheckpoint
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetCheckpointResponse) GetJSON200() *ConnectorCheckpointConnectorCheckpoint {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetCheckpointResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetCheckpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetCheckpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetCheckpointResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetCheckpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ConnectorCheckpointCheckpointChanged
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ConnectorCheckpointCheckpointValidation
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetCheckpointResponse) GetJSON200() *ConnectorCheckpointCheckpointChanged {
+	return r.JSON200
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SetCheckpointResponse) GetJSON422() *ConnectorCheckpointCheckpointValidation {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SetCheckpointResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetCheckpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetCheckpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetCheckpointResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ValidateCheckpointResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ConnectorCheckpointCheckpointValidation
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ValidateCheckpointResponse) GetJSON200() *ConnectorCheckpointCheckpointValidation {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ValidateCheckpointResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ValidateCheckpointResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ValidateCheckpointResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ValidateCheckpointResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -15809,6 +17103,81 @@ func (c *ClientWithResponses) CreateConnectorWithResponse(ctx context.Context, c
 	return ParseCreateConnectorResponse(rsp)
 }
 
+// GetCheckpointWithResponse Get the saved CDC checkpoint
+//
+// Returns the position from which CDC resumes.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/connectors/{connector_id}/checkpoint (the `GetCheckpoint` operationId).
+func (c *ClientWithResponses) GetCheckpointWithResponse(ctx context.Context, connectorId string, reqEditors ...RequestEditorFn) (*GetCheckpointResponse, error) {
+	rsp, err := c.GetCheckpoint(ctx, connectorId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetCheckpointResponse(rsp)
+}
+
+// SetCheckpointWithBodyWithResponse Change the CDC checkpoint
+//
+// Checks the checkpoint against the source and saves it. The connector must not be running. Start it to resume CDC from the new checkpoint.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/connectors/{connector_id}/checkpoint (the `SetCheckpoint` operationId).
+func (c *ClientWithResponses) SetCheckpointWithBodyWithResponse(ctx context.Context, connectorId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetCheckpointResponse, error) {
+	rsp, err := c.SetCheckpointWithBody(ctx, connectorId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetCheckpointResponse(rsp)
+}
+
+// SetCheckpointWithResponse Change the CDC checkpoint
+//
+// Checks the checkpoint against the source and saves it. The connector must not be running. Start it to resume CDC from the new checkpoint.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/connectors/{connector_id}/checkpoint (the `SetCheckpoint` operationId).
+func (c *ClientWithResponses) SetCheckpointWithResponse(ctx context.Context, connectorId string, body SetCheckpointJSONRequestBody, reqEditors ...RequestEditorFn) (*SetCheckpointResponse, error) {
+	rsp, err := c.SetCheckpoint(ctx, connectorId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetCheckpointResponse(rsp)
+}
+
+// ValidateCheckpointWithBodyWithResponse Check a proposed CDC checkpoint
+//
+// Checks the checkpoint against the source without saving it, and lists the transactions CDC would skip or read again.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/connectors/{connector_id}/checkpoint/validate (the `ValidateCheckpoint` operationId).
+func (c *ClientWithResponses) ValidateCheckpointWithBodyWithResponse(ctx context.Context, connectorId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ValidateCheckpointResponse, error) {
+	rsp, err := c.ValidateCheckpointWithBody(ctx, connectorId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseValidateCheckpointResponse(rsp)
+}
+
+// ValidateCheckpointWithResponse Check a proposed CDC checkpoint
+//
+// Checks the checkpoint against the source without saving it, and lists the transactions CDC would skip or read again.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/connectors/{connector_id}/checkpoint/validate (the `ValidateCheckpoint` operationId).
+func (c *ClientWithResponses) ValidateCheckpointWithResponse(ctx context.Context, connectorId string, body ValidateCheckpointJSONRequestBody, reqEditors ...RequestEditorFn) (*ValidateCheckpointResponse, error) {
+	rsp, err := c.ValidateCheckpoint(ctx, connectorId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseValidateCheckpointResponse(rsp)
+}
+
 // ListTasksWithResponse List tasks
 //
 // List the connector's recent tasks, newest first. Snapshot state and errors are reported on these task records.
@@ -16258,6 +17627,91 @@ func ParseCreateConnectorResponse(rsp *http.Response) (*CreateConnectorResponse,
 	response := &CreateConnectorResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetCheckpointResponse parses an HTTP response from a GetCheckpointWithResponse call
+func ParseGetCheckpointResponse(rsp *http.Response) (*GetCheckpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetCheckpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ConnectorCheckpointConnectorCheckpoint
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetCheckpointResponse parses an HTTP response from a SetCheckpointWithResponse call
+func ParseSetCheckpointResponse(rsp *http.Response) (*SetCheckpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetCheckpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ConnectorCheckpointCheckpointChanged
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ConnectorCheckpointCheckpointValidation
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseValidateCheckpointResponse parses an HTTP response from a ValidateCheckpointWithResponse call
+func ParseValidateCheckpointResponse(rsp *http.Response) (*ValidateCheckpointResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ValidateCheckpointResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ConnectorCheckpointCheckpointValidation
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
 	}
 
 	return response, nil
